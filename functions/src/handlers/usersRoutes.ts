@@ -108,7 +108,7 @@ usersRouter.post('/invite', async (req, res) => {
     });
 
     const { appOrigin } = getEnvConfig();
-    const inviteUrl = `${appOrigin}/register?invite=${rawToken}&email=${encodeURIComponent(email)}`;
+    const inviteUrl = `${appOrigin.replace(/\/$/, '')}/#/register?invite=${rawToken}&email=${encodeURIComponent(email)}`;
 
     const { tokenHash: _hidden, ...safeInvite } = record;
     res.status(201).json({

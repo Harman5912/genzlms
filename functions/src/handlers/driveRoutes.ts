@@ -72,7 +72,7 @@ driveRouter.get('/oauth/callback', async (req, res) => {
     }
 
     const { returnOrigin } = await completeDriveOAuthCallback({ code, state });
-    const redirectTarget = `${returnOrigin.replace(/\/$/, '')}/admin/drive?connected=1`;
+    const redirectTarget = `${returnOrigin.replace(/\/$/, '')}/#/admin/drive?connected=1`;
     res.redirect(302, redirectTarget);
   } catch (err) {
     handleRouteError(res, err);

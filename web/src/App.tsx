@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { SettingsProvider } from './contexts/SettingsContext';
 import { ToastProvider } from './contexts/ToastContext';
@@ -54,7 +54,7 @@ export function App() {
       <ToastProvider>
         <SettingsProvider>
           <AuthProvider>
-            <BrowserRouter>
+            <HashRouter>
               <Routes>
                 {/* Public Auth Routes */}
                 <Route path="/login" element={<LoginPage />} />
@@ -219,7 +219,7 @@ export function App() {
 
                 <Route path="*" element={<Navigate to="/dashboard" replace />} />
               </Routes>
-            </BrowserRouter>
+            </HashRouter>
           </AuthProvider>
         </SettingsProvider>
       </ToastProvider>
