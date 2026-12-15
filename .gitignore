@@ -4,9 +4,9 @@ node_modules/
 .pnp.js
 
 # Build outputs
-dist/
-build/
-lib/
+/dist/
+/build/
+/lib/
 shared/dist/
 functions/lib/
 web/dist/
