@@ -13,7 +13,11 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:5001/genz-school-lms-demo/us-central1/api',
+        target:
+          process.env.VITE_DEV_API_TARGET ||
+          (process.env.VITE_USE_FIREBASE_EMULATORS === 'true'
+            ? 'http://127.0.0.1:5001/genz-school-lms-demo/us-central1/api'
+            : 'http://127.0.0.1:8080'),
         changeOrigin: true,
       },
     },

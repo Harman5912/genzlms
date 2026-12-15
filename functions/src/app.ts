@@ -7,6 +7,9 @@ import { contentRouter } from './handlers/contentRoutes';
 import { driveRouter } from './handlers/driveRoutes';
 import { mediaRouter, uploadsRouter } from './handlers/mediaRoutes';
 import { usersRouter } from './handlers/usersRoutes';
+import { getDriveIntegrationStatus } from './services/driveOAuth';
+import { syncDriveRepository } from './services/driveSync';
+import { runScheduledPublishing } from './services/publishing';
 
 export function createApiApp(): express.Express {
   const app = express();
@@ -35,6 +38,32 @@ export function createApiApp(): express.Express {
   // Healthcheck
   app.get(['/api/health', '/health'], (_req, res) => {
     res.json({ status: 'ok', service: 'genz-school-lms-api', timestamp: new Date().toISOString() });
+  });
+
+  // Daily Vercel Cron handler (secured by CRON_SECRET when configured)
+  app.all(['/api/cron', '/cron'], async (req, res) => {
+    const cronSecret = process.env.CRON_SECRET;
+    if (cronSecret && req.header('Authorization') !== `Bearer ${cronSecret}`) {
+      res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Unauthorized cron invocation' } });
+      return;
+    }
+
+    try {
+      const publishCounts = await runScheduledPublishing();
+      let syncSummary: unknown = null;
+      const status = await getDriveIntegrationStatus();
+      if (status.connected && status.rootFolderId) {
+        syncSummary = await syncDriveRepository({
+          actorUid: 'system',
+          actorRole: 'system',
+          fullRescan: false,
+        });
+      }
+      res.json({ ok: true, publishCounts, syncSummary });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Cron job failed';
+      res.status(500).json({ ok: false, error: message });
+    }
   });
 
   // Mount under both /api/* (Firebase Hosting rewrite) and /* (direct Function URL)

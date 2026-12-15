@@ -1,11 +1,30 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build",
-  "outputDirectory": "web/dist",
+  "services": {
+    "functions": {
+      "root": "functions",
+      "framework": "express",
+      "entrypoint": "src/vercel.ts",
+      "buildCommand": "npm --prefix ../shared run build && npm run build"
+    },
+    "web": {
+      "root": "web",
+      "framework": "vite",
+      "buildCommand": "npm --prefix ../shared run build && npm run build"
+    }
+  },
   "rewrites": [
     {
-      "source": "/((?!api/).*)",
-      "destination": "/index.html"
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "functions"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
     }
   ],
   "crons": [
