@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+lib/
+shared/dist/
+functions/lib/
+web/dist/
+
+# Environment & Secrets (NEVER commit real credentials)
+.env
+.env.local
+.env.*.local
+functions/.env
+functions/.env.local
+functions/.secret.*
+web/.env
+web/.env.local
+service-account*.json
+*credentials*.json
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+pubsub-debug.log
+emulator-data/
+
+# IDE & OS
+.DS_Store
+Thumbs.db
+*.log
+*.tsbuildinfo
+.vscode/
+.idea/
+coverage/
+playwright-report/
+test-results/

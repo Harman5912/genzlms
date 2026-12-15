@@ -1,0 +1,352 @@
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Download,
+  Folder,
+  FolderKanban,
+  Grid3X3,
+  List,
+  Search,
+} from 'lucide-react';
+import { MediaItem } from '@genz-lms/shared';
+import { useCategories, useMediaLibrary, usePublishedNodes } from '../../hooks/useLmsData';
+import { getSecureMediaUrl } from '../../lib/api';
+import { formatBytes, formatDate } from '../../lib/format';
+import {
+  MediaTypeIcon,
+  SecureDocumentViewer,
+  SecureThumbnail,
+  SecureVideoPlayer,
+} from '../../components/media/SecureMedia';
+import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '../../components/ui/Primitives';
+
+export function MediaGalleryPage() {
+  const { media, loading } = useMediaLibrary(false);
+  const { nodes } = usePublishedNodes(false);
+  const categories = useCategories();
+
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [folderFilter, setFolderFilter] = useState('all');
+  const [sortBy, setSortBy] = useState<'modified' | 'created' | 'name'>('modified');
+  const [pageSize, setPageSize] = useState(18);
+  const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
+
+  const nodeMap = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
+
+  const folderPaths = useMemo(() => {
+    const set = new Set<string>();
+    media.forEach((m) => {
+      if (m.folderPath) set.add(m.folderPath);
+    });
+    return Array.from(set).sort();
+  }, [media]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = media.filter((m) => {
+      if (typeFilter !== 'all' && m.mediaType !== typeFilter) return false;
+      if (categoryFilter !== 'all' && m.categoryId !== categoryFilter) return false;
+      if (folderFilter !== 'all' && m.folderPath !== folderFilter) return false;
+      if (q) {
+        const hay = `${m.fileName} ${m.description} ${m.folderPath} ${m.tags.join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    return list.sort((a, b) => {
+      if (sortBy === 'name') return a.fileName.localeCompare(b.fileName);
+      if (sortBy === 'created') return b.createdAt.localeCompare(a.createdAt);
+      return (b.driveModifiedTime || b.updatedAt).localeCompare(a.driveModifiedTime || a.updatedAt);
+    });
+  }, [media, typeFilter, categoryFilter, folderFilter, search, sortBy]);
+
+  const visibleItems = filtered.slice(0, pageSize);
+
+  const handleDownload = async (item: MediaItem) => {
+    const url = await getSecureMediaUrl(item.id, 'download');
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Centralized Drive Repository"
+        title="Media Gallery"
+        description="Browse approved videos, presentations, documents, audio lessons, and visual assets synced privately from Google Drive."
+        actions={
+          <div className="flex items-center rounded-xl border border-slate-200 bg-white p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              className={`rounded-lg p-1.5 ${
+                viewMode === 'grid' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500'
+              }`}
+              aria-label="Grid view"
+            >
+              <Grid3X3 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`rounded-lg p-1.5 ${
+                viewMode === 'list' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500'
+              }`}
+              aria-label="List view"
+            >
+              <List className="h-4 w-4" />
+            </button>
+          </div>
+        }
+      />
+
+      {/* Filters & Folder Navigation */}
+      <Card className="p-4 space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="relative lg:col-span-2">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search files, descriptions, tags..."
+              className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-xs"
+            />
+          </div>
+
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value)}
+            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+          >
+            <option value="all">All File Types</option>
+            <option value="video">Videos</option>
+            <option value="image">Images</option>
+            <option value="pdf">PDF Documents</option>
+            <option value="presentation">Presentations</option>
+            <option value="document">Word / Text Docs</option>
+            <option value="spreadsheet">Spreadsheets</option>
+            <option value="audio">Audio</option>
+          </select>
+
+          <select
+            value={folderFilter}
+            onChange={(e) => setFolderFilter(e.target.value)}
+            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+          >
+            <option value="all">All Drive Folders</option>
+            {folderPaths.map((fp) => (
+              <option key={fp} value={fp}>
+                {fp}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'modified' | 'created' | 'name')}
+            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+          >
+            <option value="modified">Sort: Last Modified</option>
+            <option value="created">Sort: Upload Date</option>
+            <option value="name">Sort: File Name</option>
+          </select>
+        </div>
+
+        {categories.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            <button
+              type="button"
+              onClick={() => setCategoryFilter('all')}
+              className={`rounded-full px-3 py-1 text-xs font-medium ${
+                categoryFilter === 'all'
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              }`}
+            >
+              All Categories
+            </button>
+            {categories.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setCategoryFilter(c.id)}
+                className={`rounded-full px-3 py-1 text-xs font-medium ${
+                  categoryFilter === c.id
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {loading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="h-56 animate-pulse rounded-2xl bg-slate-200" />
+          ))}
+        </div>
+      ) : visibleItems.length === 0 ? (
+        <EmptyState
+          icon={<FolderKanban className="h-6 w-6" />}
+          title="No media items found"
+          description="Connect Google Drive and sync or upload media through the Admin Panel to populate the gallery."
+        />
+      ) : viewMode === 'grid' ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {visibleItems.map((item) => (
+            <div
+              key={item.id}
+              onClick={() => setSelectedMedia(item)}
+              className="cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-indigo-300 hover:shadow-md"
+            >
+              <SecureThumbnail media={item} className="h-40 w-full object-cover" />
+              <div className="p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <Badge variant="primary">{item.mediaType}</Badge>
+                  <span className="font-mono text-[11px] text-slate-500">
+                    {formatBytes(item.sizeBytes)}
+                  </span>
+                </div>
+                <h3 className="mt-2 truncate text-sm font-bold text-slate-900">{item.fileName}</h3>
+                <p className="mt-1 flex items-center gap-1 truncate font-mono text-[11px] text-slate-500">
+                  <Folder className="h-3 w-3 shrink-0" /> {item.folderPath}
+                </p>
+                {item.description && (
+                  <p className="mt-1.5 line-clamp-2 text-xs text-slate-600">{item.description}</p>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <Card className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+              <tr>
+                <th className="px-4 py-3 font-semibold">File Name</th>
+                <th className="px-4 py-3 font-semibold">Type</th>
+                <th className="px-4 py-3 font-semibold">Folder</th>
+                <th className="px-4 py-3 font-semibold">Size</th>
+                <th className="px-4 py-3 font-semibold">Modified</th>
+                <th className="px-4 py-3 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {visibleItems.map((item) => (
+                <tr key={item.id} className="hover:bg-slate-50">
+                  <td className="px-4 py-3 font-medium text-slate-900">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMedia(item)}
+                      className="flex items-center gap-2 text-left hover:text-indigo-600"
+                    >
+                      <MediaTypeIcon type={item.mediaType} className="h-4 w-4 text-slate-500" />
+                      <span>{item.fileName}</span>
+                    </button>
+                  </td>
+                  <td className="px-4 py-3 capitalize">{item.mediaType}</td>
+                  <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{item.folderPath}</td>
+                  <td className="px-4 py-3 font-mono">{formatBytes(item.sizeBytes)}</td>
+                  <td className="px-4 py-3 text-slate-500">
+                    {formatDate(item.driveModifiedTime || item.updatedAt)}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <Button size="sm" variant="ghost" onClick={() => setSelectedMedia(item)}>
+                      Preview
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
+
+      {filtered.length > visibleItems.length && (
+        <div className="flex justify-center">
+          <Button variant="outline" onClick={() => setPageSize((p) => p + 18)}>
+            Load more ({filtered.length - visibleItems.length} remaining)
+          </Button>
+        </div>
+      )}
+
+      {/* Media Detail & Secure Preview Modal */}
+      <Modal
+        open={Boolean(selectedMedia)}
+        onClose={() => setSelectedMedia(null)}
+        title={selectedMedia?.fileName || 'Media Preview'}
+        maxWidth="max-w-4xl"
+      >
+        {selectedMedia && (
+          <div className="space-y-5">
+            {selectedMedia.mediaType === 'video' ? (
+              <SecureVideoPlayer media={selectedMedia} />
+            ) : (
+              <SecureDocumentViewer media={selectedMedia} />
+            )}
+
+            <div className="grid gap-3 rounded-xl bg-slate-50 p-4 text-xs sm:grid-cols-2">
+              <div>
+                <span className="text-slate-500">Folder Path:</span>{' '}
+                <span className="font-mono font-medium text-slate-900">{selectedMedia.folderPath}</span>
+              </div>
+              <div>
+                <span className="text-slate-500">Size:</span>{' '}
+                <span className="font-mono font-medium text-slate-900">
+                  {formatBytes(selectedMedia.sizeBytes)}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500">Uploaded:</span>{' '}
+                <span className="font-medium text-slate-900">{formatDate(selectedMedia.createdAt)}</span>
+              </div>
+              <div>
+                <span className="text-slate-500">Uploaded By:</span>{' '}
+                <span className="font-medium text-slate-900">
+                  {selectedMedia.uploadedByName || 'Drive Sync'}
+                </span>
+              </div>
+              {selectedMedia.description && (
+                <div className="sm:col-span-2">
+                  <span className="text-slate-500">Description:</span>{' '}
+                  <p className="mt-1 text-slate-800">{selectedMedia.description}</p>
+                </div>
+              )}
+              {selectedMedia.associatedNodeIds.length > 0 && (
+                <div className="sm:col-span-2">
+                  <span className="text-slate-500">Associated Learning Topics:</span>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {selectedMedia.associatedNodeIds.map((nid) => (
+                      <Link
+                        key={nid}
+                        to={`/node/${nid}`}
+                        onClick={() => setSelectedMedia(null)}
+                        className="rounded-lg bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700 hover:bg-indigo-100"
+                      >
+                        {nodeMap.get(nid)?.title || nid}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end">
+              <Button variant="outline" onClick={() => handleDownload(selectedMedia)}>
+                <Download className="h-4 w-4" /> Secure Download
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}

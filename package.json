@@ -1,0 +1,26 @@
+{
+  "name": "genz-school-lms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gen Z School — Centralized Learning Management and Knowledge Platform",
+  "workspaces": [
+    "shared",
+    "functions",
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm --workspace=web run dev",
+    "dev:emulators": "firebase emulators:start --project genz-school-lms-demo",
+    "build": "npm --workspace=shared run build && npm --workspace=functions run build && npm --workspace=web run build",
+    "build:shared": "npm --workspace=shared run build",
+    "build:functions": "npm --workspace=functions run build",
+    "build:web": "npm --workspace=web run build",
+    "test:unit": "npm --workspace=shared run test && npm --workspace=functions run test:unit && npm --workspace=web run test",
+    "test:rules": "firebase emulators:exec --project genz-school-lms-demo \"npm --workspace=functions run test:rules\"",
+    "test:integration": "firebase emulators:exec --project genz-school-lms-demo \"npm --workspace=functions run test:integration\"",
+    "lint": "npm --workspace=functions run lint && npm --workspace=web run lint"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
+  }
+}

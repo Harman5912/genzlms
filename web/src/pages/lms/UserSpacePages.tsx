@@ -1,0 +1,385 @@
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { doc, updateDoc } from 'firebase/firestore';
+import { Bell, Bookmark, CheckCircle2, GraduationCap, User } from 'lucide-react';
+import { ROLE_LABELS } from '@genz-lms/shared';
+import { useAuth } from '../../contexts/AuthContext';
+import { useToast } from '../../contexts/ToastContext';
+import {
+  useAnnouncements,
+  useCategories,
+  usePublishedNodes,
+  useUserBookmarks,
+  useUserProgress,
+} from '../../hooks/useLmsData';
+import { db } from '../../lib/firebase';
+import { formatDate, formatDateTime, formatVideoTime } from '../../lib/format';
+import { toggleBookmark } from '../../lib/learnerActions';
+import { Badge, Button, Card, EmptyState, PageHeader } from '../../components/ui/Primitives';
+
+export function MyLearningPage() {
+  const { progress, loading } = useUserProgress();
+  const { nodes } = usePublishedNodes(false);
+  const nodeMap = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
+
+  const completed = progress.filter((p) => p.completed);
+  const inProgress = progress.filter((p) => !p.completed);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Personal Progress"
+        title="My Learning"
+        description="Track your active lessons, video watch positions, and completed topics."
+      />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card className="p-5">
+          <p className="text-xs text-slate-500">Topics Started</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-slate-900">{progress.length}</p>
+        </Card>
+        <Card className="p-5">
+          <p className="text-xs text-slate-500">In Progress</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-indigo-600">{inProgress.length}</p>
+        </Card>
+        <Card className="p-5">
+          <p className="text-xs text-slate-500">Completed</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-emerald-600">{completed.length}</p>
+        </Card>
+      </div>
+
+      {loading ? (
+        <div className="h-40 animate-pulse rounded-2xl bg-slate-200" />
+      ) : progress.length === 0 ? (
+        <EmptyState
+          icon={<GraduationCap className="h-6 w-6" />}
+          title="No learning activity recorded yet"
+          description="Open any topic or video lesson to automatically track your learning progress."
+          action={
+            <Link to="/explore" className="text-sm font-semibold text-indigo-600 hover:underline">
+              Explore Topics →
+            </Link>
+          }
+        />
+      ) : (
+        <Card className="divide-y divide-slate-100">
+          {progress.map((p) => {
+            const node = nodeMap.get(p.nodeId);
+            return (
+              <Link
+                key={p.id}
+                to={`/node/${p.nodeId}`}
+                className="flex flex-wrap items-center justify-between gap-4 p-4 hover:bg-slate-50"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-slate-900">
+                    {node?.title || p.nodeId}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Last accessed {formatDateTime(p.lastAccessedAt)}
+                    {p.videoPositionSeconds > 0 && ` • Video position ${formatVideoTime(p.videoPositionSeconds)}`}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="font-mono text-xs font-semibold text-slate-700">
+                    {p.progressPercent}%
+                  </span>
+                  {p.completed ? (
+                    <Badge variant="success">
+                      <CheckCircle2 className="h-3 w-3" /> Completed
+                    </Badge>
+                  ) : (
+                    <Badge variant="primary">In Progress</Badge>
+                  )}
+                </div>
+              </Link>
+            );
+          })}
+        </Card>
+      )}
+    </div>
+  );
+}
+
+export function BookmarksPage() {
+  const { profile } = useAuth();
+  const bookmarks = useUserBookmarks();
+  const { nodes } = usePublishedNodes(false);
+  const nodeMap = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Saved Library"
+        title="Bookmarks"
+        description="Quickly revisit your bookmarked lessons and topics."
+      />
+
+      {bookmarks.length === 0 ? (
+        <EmptyState
+          icon={<Bookmark className="h-6 w-6" />}
+          title="No bookmarks yet"
+          description="Click the bookmark icon on any topic card or lesson page to save it here."
+        />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {bookmarks.map((b) => {
+            const node = nodeMap.get(b.resourceId);
+            return (
+              <Card key={b.id} className="flex flex-col justify-between p-5">
+                <div>
+                  <Badge variant="primary">{b.resourceType}</Badge>
+                  <Link to={`/node/${b.resourceId}`} className="mt-2 block text-base font-bold text-slate-900 hover:text-indigo-700">
+                    {node?.title || b.resourceId}
+                  </Link>
+                  {node && <p className="mt-1 line-clamp-2 text-xs text-slate-600">{node.shortDescription}</p>}
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
+                  <span>Saved {formatDate(b.createdAt)}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      profile &&
+                      toggleBookmark({
+                        uid: profile.uid,
+                        resourceType: b.resourceType,
+                        resourceId: b.resourceId,
+                        isCurrentlyBookmarked: true,
+                      })
+                    }
+                    className="font-medium text-red-600 hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AnnouncementsPage() {
+  const announcements = useAnnouncements(false);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Campus Updates"
+        title="Announcements"
+        description="Important notices, curriculum releases, and community updates from Gen Z School."
+      />
+
+      {announcements.length === 0 ? (
+        <EmptyState
+          icon={<Bell className="h-6 w-6" />}
+          title="No announcements yet"
+          description="Published announcements will appear here."
+        />
+      ) : (
+        <div className="space-y-4">
+          {announcements.map((a) => (
+            <Card key={a.id} className="p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Badge
+                    variant={
+                      a.priority === 'urgent'
+                        ? 'danger'
+                        : a.priority === 'important'
+                        ? 'warning'
+                        : 'neutral'
+                    }
+                  >
+                    {a.priority}
+                  </Badge>
+                  <Badge variant="primary">{a.audience}</Badge>
+                </div>
+                <span className="text-xs text-slate-500">
+                  {formatDateTime(a.publishedAt || a.createdAt)}
+                </span>
+              </div>
+              <h2 className="mt-3 text-lg font-bold text-slate-900">{a.title}</h2>
+              <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{a.body}</p>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ProfilePage() {
+  const { profile } = useAuth();
+  const categories = useCategories();
+  const { pushToast } = useToast();
+
+  const [displayName, setDisplayName] = useState(profile?.displayName || '');
+  const [bio, setBio] = useState(profile?.bio || '');
+  const [department, setDepartment] = useState(profile?.department || '');
+  const [dailyGoalMinutes, setDailyGoalMinutes] = useState(
+    profile?.learningPreferences?.dailyGoalMinutes || 30
+  );
+  const [interested, setInterested] = useState<string[]>(
+    profile?.learningPreferences?.interestedCategories || []
+  );
+  const [saving, setSaving] = useState(false);
+
+  if (!profile) return null;
+
+  const toggleInterest = (id: string) => {
+    setInterested((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await updateDoc(doc(db, 'users', profile.uid), {
+        displayName: displayName.trim(),
+        bio: bio.trim(),
+        department: department.trim(),
+        learningPreferences: {
+          interestedCategories: interested,
+          dailyGoalMinutes: Number(dailyGoalMinutes) || 30,
+        },
+        updatedAt: new Date().toISOString(),
+      });
+      pushToast({ type: 'success', title: 'Profile updated' });
+    } catch (err: unknown) {
+      pushToast({
+        type: 'error',
+        title: 'Update failed',
+        description: err instanceof Error ? err.message : 'Unable to save profile.',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Account Settings"
+        title="Your Profile"
+        description="Manage your public display details and personalized learning preferences."
+      />
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="p-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-700">
+              <User className="h-6 w-6" />
+            </div>
+            <div>
+              <h2 className="font-bold text-slate-900">{profile.displayName}</h2>
+              <p className="text-xs text-slate-500">{profile.email}</p>
+            </div>
+          </div>
+          <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-xs">
+            <div className="flex justify-between">
+              <span className="text-slate-500">Assigned Role</span>
+              <Badge variant="primary">{ROLE_LABELS[profile.role]}</Badge>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Account Status</span>
+              <Badge variant="success">{profile.status}</Badge>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-500">Member Since</span>
+              <span className="font-medium text-slate-700">{formatDate(profile.createdAt)}</span>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-6 lg:col-span-2">
+          <form onSubmit={handleSave} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-slate-700">Display Name</label>
+                <input
+                  type="text"
+                  required
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  Track / Department
+                </label>
+                <input
+                  type="text"
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  placeholder="e.g., AI Engineering Cohort"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700">Bio</label>
+              <textarea
+                rows={3}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700">
+                Daily Learning Goal (minutes)
+              </label>
+              <input
+                type="number"
+                min={5}
+                max={480}
+                value={dailyGoalMinutes}
+                onChange={(e) => setDailyGoalMinutes(Number(e.target.value))}
+                className="mt-1 w-32 rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+              />
+            </div>
+
+            {categories.length > 0 && (
+              <div>
+                <label className="block text-xs font-medium text-slate-700">
+                  Interested Topics
+                </label>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {categories.map((c) => {
+                    const active = interested.includes(c.id);
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => toggleInterest(c.id)}
+                        className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                          active
+                            ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                            : 'border-slate-200 bg-white text-slate-600'
+                        }`}
+                      >
+                        {c.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="pt-2">
+              <Button type="submit" loading={saving}>
+                Save Preferences
+              </Button>
+            </div>
+          </form>
+        </Card>
+      </div>
+    </div>
+  );
+}

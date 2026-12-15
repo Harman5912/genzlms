@@ -1,0 +1,239 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function userDocExists() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return isEmailVerified() &&
+        userDocExists() &&
+        getUserData().status == 'active' &&
+        getUserData().emailVerified == true;
+    }
+
+    function hasRole(roles) {
+      return isActiveUser() && (getUserData().role in roles);
+    }
+
+    function isOwner() {
+      return hasRole(['owner']);
+    }
+
+    function isAdminOrOwner() {
+      return hasRole(['owner', 'admin']);
+    }
+
+    function isContentStaff() {
+      return hasRole(['owner', 'admin', 'content_manager']);
+    }
+
+    function isMediaStaff() {
+      return hasRole(['owner', 'admin', 'content_manager', 'media_contributor']);
+    }
+
+    function canReadPublishedResource(data) {
+      return isActiveUser() &&
+        data.status == 'published' &&
+        (
+          !('visibility' in data) ||
+          data.visibility == 'all_members' ||
+          (data.visibility == 'admins_only' && isMediaStaff()) ||
+          (data.visibility == 'role_restricted' && ('allowedRoles' in data) && (getUserData().role in data.allowedRoles))
+        );
+    }
+
+    // =========================================================================
+    // Default Deny
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Server-Only Secret & Rate-Limit Collections (NEVER client accessible)
+    // =========================================================================
+    match /privateSecrets/{docId} {
+      allow read, write: if false;
+    }
+
+    match /rateLimits/{docId} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Users Collection
+    // =========================================================================
+    match /users/{uid} {
+      // Users can read their own profile (even if pending_verification/approval so UI can display status)
+      // Admins and Owners can read all user profiles
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdminOrOwner());
+      allow list: if isAdminOrOwner();
+
+      // Users may only update safe personal profile fields on their own active account;
+      // role, status, emailVerified, email, uid, and invitation metadata are immutable from client.
+      allow update: if isActiveUser() &&
+        request.auth.uid == uid &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'bio', 'department', 'learningPreferences', 'photoURL', 'updatedAt']) &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.status == resource.data.status &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.email == resource.data.email;
+
+      allow create, delete: if false;
+    }
+
+    // =========================================================================
+    // Invitations & Registration Requests (Admin SDK managed)
+    // =========================================================================
+    match /invitations/{invitationId} {
+      allow read: if isAdminOrOwner();
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // Learning Nodes & Revisions
+    // =========================================================================
+    match /nodes/{nodeId} {
+      allow read: if isContentStaff() || canReadPublishedResource(resource.data);
+      allow write: if false;
+
+      match /revisions/{revisionId} {
+        allow read: if isContentStaff();
+        allow write: if false;
+      }
+    }
+
+    // =========================================================================
+    // Knowledge Graph Relationships
+    // =========================================================================
+    match /relationships/{relId} {
+      allow read: if isActiveUser();
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // Courses & Learning Paths
+    // =========================================================================
+    match /courses/{courseId} {
+      allow read: if isContentStaff() || canReadPublishedResource(resource.data);
+      allow write: if false;
+    }
+
+    match /learningPaths/{pathId} {
+      allow read: if isContentStaff() || canReadPublishedResource(resource.data);
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // Media Gallery Metadata (Drive-backed)
+    // =========================================================================
+    match /media/{mediaId} {
+      allow read: if isMediaStaff() || (isActiveUser() && resource.data.status == 'available');
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // Categories & Tags
+    // =========================================================================
+    match /categories/{categoryId} {
+      allow read: if isActiveUser();
+      allow write: if false;
+    }
+
+    match /tags/{tagId} {
+      allow read: if isActiveUser();
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // Personal Learning Progress & Bookmarks
+    // =========================================================================
+    match /progress/{progressId} {
+      allow get: if (isActiveUser() && (progressId.matches('^' + request.auth.uid + '_.*') || resource.data.uid == request.auth.uid))
+        || isContentStaff();
+      allow list: if isActiveUser() && (resource.data.uid == request.auth.uid || isContentStaff());
+
+      allow create, update: if isActiveUser() &&
+        progressId.matches('^' + request.auth.uid + '_.*') &&
+        request.resource.data.uid == request.auth.uid;
+
+      allow delete: if isActiveUser() &&
+        progressId.matches('^' + request.auth.uid + '_.*') &&
+        resource.data.uid == request.auth.uid;
+    }
+
+    match /bookmarks/{bookmarkId} {
+      allow get: if isActiveUser() && (bookmarkId.matches('^' + request.auth.uid + '_.*') || resource.data.uid == request.auth.uid);
+      allow list: if isActiveUser() && resource.data.uid == request.auth.uid;
+
+      allow create, update: if isActiveUser() &&
+        bookmarkId.matches('^' + request.auth.uid + '_.*') &&
+        request.resource.data.uid == request.auth.uid;
+
+      allow delete: if isActiveUser() &&
+        bookmarkId.matches('^' + request.auth.uid + '_.*') &&
+        resource.data.uid == request.auth.uid;
+    }
+
+    // =========================================================================
+    // Announcements
+    // =========================================================================
+    match /announcements/{announcementId} {
+      allow read: if isContentStaff() || (isActiveUser() && resource.data.status == 'published');
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // Application Settings (Branding & Non-Secret Config)
+    // =========================================================================
+    match /settings/{settingId} {
+      allow read: if isActiveUser() || (settingId == 'global' && isSignedIn());
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // Google Drive Integration Non-Secret Status
+    // =========================================================================
+    match /integrations/{integrationId} {
+      allow read: if isMediaStaff();
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // Upload Jobs
+    // =========================================================================
+    match /uploadJobs/{jobId} {
+      allow read: if isMediaStaff() || (isActiveUser() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // =========================================================================
+    // Audit Logs (Strictly Append-Only via Admin SDK)
+    // =========================================================================
+    match /auditLogs/{logId} {
+      allow read: if isAdminOrOwner();
+      allow write: if false;
+    }
+  }
+}
