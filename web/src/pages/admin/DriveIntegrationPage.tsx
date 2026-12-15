@@ -220,6 +220,30 @@ export function DriveIntegrationPage() {
     }
   };
 
+  const handleAutoSetup = async () => {
+    setBusyAction('autosetup');
+    try {
+      const res = await apiRequest<{ rootFolderName: string; createdFolders: string[] }>(
+        '/drive/auto-setup',
+        { method: 'POST' }
+      );
+      pushToast({
+        type: 'success',
+        title: `Configured "${res.rootFolderName}"`,
+        description: `Created ${res.createdFolders.length} folder(s) inside Google Drive.`,
+      });
+      await loadStatus();
+    } catch (err: unknown) {
+      pushToast({
+        type: 'error',
+        title: 'Auto-setup failed',
+        description: err instanceof Error ? err.message : 'Unable to create default Drive folder.',
+      });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const handleCreateRecommended = async () => {
     setBusyAction('recommended');
     try {
@@ -422,6 +446,15 @@ export function DriveIntegrationPage() {
             </div>
 
             <div className="flex flex-wrap gap-2">
+              {status?.connected && !status.rootFolderId && can('drive:configure_folders') && (
+                <Button
+                  size="sm"
+                  loading={busyAction === 'autosetup'}
+                  onClick={handleAutoSetup}
+                >
+                  <FolderPlus className="h-4 w-4" /> Auto-Create &amp; Select LMS Folder
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"

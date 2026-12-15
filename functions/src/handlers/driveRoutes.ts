@@ -6,6 +6,7 @@ import { HttpError, authenticateRequest, handleRouteError } from '../services/au
 import {
   buildDriveFolderTree,
   createDriveFolder,
+  ensureDefaultRootAndTopFolders,
   ensureRecommendedDriveFolders,
   getDriveFileMetadata,
   listDriveFolders,
@@ -184,6 +185,38 @@ driveRouter.post('/root-folder', async (req, res) => {
       rootFolderId: folderMeta.id,
       rootFolderName: folderMeta.name,
     });
+  } catch (err) {
+    handleRouteError(res, err);
+  }
+});
+
+driveRouter.post('/auto-setup', async (req, res) => {
+  try {
+    const actor = await authenticateRequest(req, { requiredPermission: 'drive:configure_folders' });
+    const provisioned = await ensureDefaultRootAndTopFolders();
+
+    await db.doc('integrations/google_drive').set(
+      {
+        rootFolderId: provisioned.rootFolderId,
+        rootFolderName: provisioned.rootFolderName,
+        recursiveSyncEnabled: true,
+        updatedAt: new Date().toISOString(),
+        updatedBy: actor.uid,
+      },
+      { merge: true }
+    );
+
+    await recordAuditLog({
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      actorRole: actor.profile!.role,
+      action: 'drive.root_folder_auto_configured',
+      targetType: 'integration',
+      targetId: 'google_drive',
+      metadata: provisioned,
+    });
+
+    res.json({ ok: true, ...provisioned });
   } catch (err) {
     handleRouteError(res, err);
   }

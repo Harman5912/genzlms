@@ -144,6 +144,50 @@ export async function ensureRecommendedDriveFolders(
   return { created, existing, folderTree };
 }
 
+export async function ensureDefaultRootAndTopFolders(): Promise<{
+  rootFolderId: string;
+  rootFolderName: string;
+  createdFolders: string[];
+}> {
+  const rootName = RECOMMENDED_DRIVE_STRUCTURE.name;
+  const myDriveFolders = await listDriveFolders('root');
+  let rootFolder = myDriveFolders.find((f) => f.name.toLowerCase() === rootName.toLowerCase());
+  const createdFolders: string[] = [];
+
+  if (!rootFolder) {
+    rootFolder = await createDriveFolder(rootName, 'root');
+    createdFolders.push(rootName);
+  }
+
+  // Extract unique top-level folders from RECOMMENDED_DRIVE_STRUCTURE (parallel for speed)
+  const topLevelNames = Array.from(
+    new Set(
+      (RECOMMENDED_DRIVE_STRUCTURE.children || [])
+        .map((p) => p.split('/')[0])
+        .filter(Boolean)
+    )
+  );
+
+  const existingChildren = await listDriveFolders(rootFolder.id);
+  const existingSet = new Set(existingChildren.map((f) => f.name.toLowerCase()));
+
+  const missingTop = topLevelNames.filter((name) => !existingSet.has(name.toLowerCase()));
+  if (missingTop.length > 0) {
+    await Promise.all(
+      missingTop.map(async (name) => {
+        await createDriveFolder(name, rootFolder!.id);
+        createdFolders.push(name);
+      })
+    );
+  }
+
+  return {
+    rootFolderId: rootFolder.id,
+    rootFolderName: rootFolder.name,
+    createdFolders,
+  };
+}
+
 export async function buildDriveFolderTree(
   folderId: string,
   folderName: string,

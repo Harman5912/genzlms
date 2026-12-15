@@ -5,6 +5,7 @@ import { getEnvConfig } from '../config/env';
 import { db } from '../config/firebase';
 import { recordAuditLog } from './audit';
 import { HttpError } from './auth';
+import { ensureDefaultRootAndTopFolders } from './driveClient';
 import {
   clearOAuthRefreshToken,
   getOAuthClientSecret,
@@ -65,6 +66,7 @@ export async function startDriveOAuthFlow(params: {
     scope: DRIVE_OAUTH_SCOPES,
     state: stateId,
     include_granted_scopes: true,
+    ...(params.actorEmail ? { login_hint: params.actorEmail } : {}),
   });
 
   return { authUrl };
@@ -139,6 +141,33 @@ export async function completeDriveOAuthCallback(params: {
   };
 
   await db.doc(INTEGRATION_DOC).set(statusPayload, { merge: true });
+
+  // Automatically create/select the default "GEN Z SCHOOL LMS" folder + top-level media folders
+  // on first connection if no root folder is configured yet.
+  if (!existing?.rootFolderId) {
+    try {
+      const provisioned = await ensureDefaultRootAndTopFolders();
+      await db.doc(INTEGRATION_DOC).set(
+        {
+          rootFolderId: provisioned.rootFolderId,
+          rootFolderName: provisioned.rootFolderName,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+      await recordAuditLog({
+        actorUid: stateData.actorUid,
+        actorEmail: stateData.actorEmail,
+        actorRole: 'owner',
+        action: 'drive.root_folder_auto_configured',
+        targetType: 'integration',
+        targetId: 'google_drive',
+        metadata: provisioned,
+      });
+    } catch (autoErr) {
+      console.error('Auto-provisioning default Drive folder failed (can configure manually):', autoErr);
+    }
+  }
 
   await recordAuditLog({
     actorUid: stateData.actorUid,
