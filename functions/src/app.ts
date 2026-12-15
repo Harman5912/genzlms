@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import { getEnvConfig } from './config/env';
+import { firebaseInitError } from './config/firebase';
 import { adminRouter } from './handlers/adminRoutes';
 import { authRouter } from './handlers/authRoutes';
 import { contentRouter } from './handlers/contentRoutes';
@@ -37,7 +38,27 @@ export function createApiApp(): express.Express {
 
   // Healthcheck
   app.get(['/api/health', '/health'], (_req, res) => {
-    res.json({ status: 'ok', service: 'genz-school-lms-api', timestamp: new Date().toISOString() });
+    res.status(firebaseInitError ? 503 : 200).json({
+      status: firebaseInitError ? 'degraded' : 'ok',
+      service: 'genz-school-lms-api',
+      firebaseConfigured: !firebaseInitError && Boolean(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || process.env.FIREBASE_PRIVATE_KEY || process.env.FUNCTIONS_EMULATOR),
+      ...(firebaseInitError ? { firebaseInitError } : {}),
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Fail cleanly with JSON 503 if Firebase Admin credentials failed to initialize
+  app.use(['/api', '/'], (req, res, next) => {
+    if (firebaseInitError && !req.path.endsWith('/health')) {
+      res.status(503).json({
+        error: {
+          code: 'FIREBASE_ADMIN_CONFIG_ERROR',
+          message: `Firebase Admin SDK configuration error: ${firebaseInitError}`,
+        },
+      });
+      return;
+    }
+    next();
   });
 
   // Daily Vercel Cron handler (secured by CRON_SECRET when configured)

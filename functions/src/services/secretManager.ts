@@ -3,7 +3,13 @@ import * as crypto from 'node:crypto';
 import { getEnvConfig, isEmulatorEnvironment } from '../config/env';
 import { db } from '../config/firebase';
 
-const client = new SecretManagerServiceClient();
+let smClient: SecretManagerServiceClient | null = null;
+function getSecretManagerClient(): SecretManagerServiceClient {
+  if (!smClient) {
+    smClient = new SecretManagerServiceClient();
+  }
+  return smClient;
+}
 const LOCAL_SECRETS_DOC = 'privateSecrets/localDev';
 const ENCRYPTED_SECRETS_DOC = 'privateSecrets/encryptedVault';
 
@@ -59,7 +65,7 @@ async function readSecretManagerLatest(secretId: string): Promise<string | null>
   const { projectId } = getEnvConfig();
   const name = `projects/${projectId}/secrets/${secretId}/versions/latest`;
   try {
-    const [version] = await client.accessSecretVersion({ name });
+    const [version] = await getSecretManagerClient().accessSecretVersion({ name });
     const payload = version.payload?.data;
     if (!payload) return null;
     return typeof payload === 'string' ? payload : Buffer.from(payload).toString('utf8');
@@ -77,11 +83,11 @@ async function writeSecretManagerVersion(secretId: string, value: string): Promi
   const secretName = `${parent}/secrets/${secretId}`;
 
   try {
-    await client.getSecret({ name: secretName });
+    await getSecretManagerClient().getSecret({ name: secretName });
   } catch (err: unknown) {
     const code = (err as { code?: number })?.code;
     if (code === 5) {
-      await client.createSecret({
+      await getSecretManagerClient().createSecret({
         parent,
         secretId,
         secret: { replication: { automatic: {} } },
@@ -91,7 +97,7 @@ async function writeSecretManagerVersion(secretId: string, value: string): Promi
     }
   }
 
-  await client.addSecretVersion({
+  await getSecretManagerClient().addSecretVersion({
     parent: secretName,
     payload: { data: Buffer.from(value, 'utf8') },
   });
