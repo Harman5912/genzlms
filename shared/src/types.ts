@@ -315,13 +315,35 @@ export interface Announcement {
   updatedAt: string;
 }
 
+export type BackgroundAnimationType =
+  | 'dot-matrix'
+  | 'aurora-waves'
+  | 'starfield'
+  | 'constellation'
+  | 'floating-orbs'
+  | 'cyber-ripples'
+  | 'neon-rain'
+  | 'dna-helix'
+  | 'solar-vortex'
+  | 'hex-grid'
+  | 'audio-bars'
+  | 'plasma-lava'
+  | 'laser-grid'
+  | 'shooting-meteors'
+  | 'circuit-pulses'
+  | 'static-mesh';
+
 export interface BrandingSettings {
   schoolName: string;
   tagline: string;
   primaryColor: string;
   accentColor: string;
+  secondaryColor?: string;
   logoMediaId?: string;
   logoUrl?: string;
+  backgroundAnimation?: BackgroundAnimationType;
+  backgroundSpeed?: 'slow' | 'normal' | 'fast';
+  glowIntensity?: 'subtle' | 'vibrant' | 'maximum';
 }
 
 export interface UploadRestrictionsSettings {

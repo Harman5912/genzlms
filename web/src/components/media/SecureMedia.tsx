@@ -77,10 +77,10 @@ export function SecureThumbnail({
   if (!src || failed) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-slate-100 text-slate-400 ${className}`}
+        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#0b1026] via-[#0d0a20] to-[#05050b] text-[#A98BFF] ${className}`}
       >
-        <MediaTypeIcon type={media?.mediaType || 'other'} className="h-8 w-8" />
-        <span className="mt-1 font-mono text-[10px] uppercase">
+        <MediaTypeIcon type={media?.mediaType || 'other'} className="h-8 w-8 opacity-85" />
+        <span className="mt-1.5 font-mono text-[10px] uppercase tracking-wider text-[#1CB5FF]/80">
           {media?.fileExtension || media?.mediaType || 'media'}
         </span>
       </div>
@@ -163,10 +163,10 @@ export function SecureVideoPlayer({
 
   if (loading) {
     return (
-      <div className="flex aspect-video w-full items-center justify-center rounded-2xl bg-slate-950 text-slate-300">
+      <div className="gz-glow-card flex aspect-video w-full items-center justify-center rounded-2xl text-[#F1EEF8]/80">
         <div className="text-center">
-          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
-          <p className="mt-3 text-xs font-medium">Authorizing private stream...</p>
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-[#1CB5FF] border-t-transparent" />
+          <p className="mt-3 text-xs font-medium text-[#A98BFF]">Authorizing private stream...</p>
         </div>
       </div>
     );
@@ -174,10 +174,10 @@ export function SecureVideoPlayer({
 
   if (error || !streamUrl) {
     return (
-      <div className="flex aspect-video w-full flex-col items-center justify-center rounded-2xl border border-red-200 bg-slate-950 p-6 text-center text-white">
-        <AlertCircle className="h-8 w-8 text-red-400" />
+      <div className="gz-glow-card flex aspect-video w-full flex-col items-center justify-center rounded-2xl border border-rose-400/35 p-6 text-center text-white">
+        <AlertCircle className="h-8 w-8 text-rose-400" />
         <p className="mt-3 text-sm font-semibold">Playback unavailable</p>
-        <p className="mt-1 max-w-md text-xs text-slate-300">
+        <p className="mt-1 max-w-md text-xs text-[#F1EEF8]/70">
           {error || 'The video stream could not be loaded.'}
         </p>
         <Button variant="outline" size="sm" className="mt-4" onClick={loadTicket}>
@@ -188,7 +188,7 @@ export function SecureVideoPlayer({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-slate-950 shadow-xl">
+    <div className="gz-glow-card overflow-hidden rounded-2xl shadow-2xl">
       <video
         ref={videoRef}
         src={streamUrl}
@@ -248,15 +248,15 @@ export function SecureDocumentViewer({ media }: { media: MediaItem }) {
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3">
+    <div className="gz-glow-card overflow-hidden rounded-2xl">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-white/[0.04] px-4 py-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="rounded-lg bg-white p-2 text-indigo-600 shadow-sm">
+          <div className="rounded-lg border border-[#1CB5FF]/30 bg-[#1CB5FF]/15 p-2 text-[#1CB5FF]">
             <MediaTypeIcon type={media.mediaType} className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-900">{media.fileName}</p>
-            <p className="font-mono text-[11px] text-slate-500">
+            <p className="truncate text-sm font-semibold text-[#F8F7FB]">{media.fileName}</p>
+            <p className="font-mono text-[11px] text-[#F1EEF8]/55">
               {media.mimeType} • {formatBytes(media.sizeBytes)}
             </p>
           </div>
@@ -268,7 +268,7 @@ export function SecureDocumentViewer({ media }: { media: MediaItem }) {
               href={previewUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#A98BFF]/35 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-[#F8F7FB] hover:bg-white/[0.12]"
             >
               <ExternalLink className="h-3.5 w-3.5" /> Open Tab
             </a>
@@ -279,24 +279,22 @@ export function SecureDocumentViewer({ media }: { media: MediaItem }) {
         </div>
       </div>
 
-      {error && (
-        <div className="p-4 text-xs text-red-600">{error}</div>
-      )}
+      {error && <div className="p-4 text-xs text-rose-300">{error}</div>}
 
       {loading && (
-        <div className="p-8 text-center text-xs text-slate-500">Loading secure preview...</div>
+        <div className="p-8 text-center text-xs text-[#A98BFF]">Loading secure preview...</div>
       )}
 
       {!loading && previewUrl && media.mediaType === 'pdf' && (
         <iframe
           src={previewUrl}
           title={media.fileName}
-          className="h-[520px] w-full border-0 bg-slate-100"
+          className="h-[520px] w-full border-0 bg-[#080c1f]"
         />
       )}
 
       {!loading && previewUrl && media.mediaType === 'image' && (
-        <div className="flex justify-center bg-slate-900 p-4">
+        <div className="flex justify-center bg-black/70 p-4">
           <img src={previewUrl} alt={media.fileName} className="max-h-[480px] rounded-lg object-contain" />
         </div>
       )}
@@ -311,9 +309,9 @@ export function SecureDocumentViewer({ media }: { media: MediaItem }) {
         media.mediaType !== 'pdf' &&
         media.mediaType !== 'image' &&
         media.mediaType !== 'audio' && (
-          <div className="p-6 text-center text-xs text-slate-600">
+          <div className="p-6 text-center text-xs text-[#F1EEF8]/70">
             Use the secure Download button above to open this{' '}
-            <span className="font-mono uppercase">.{media.fileExtension}</span> file.
+            <span className="font-mono uppercase text-[#1CB5FF]">.{media.fileExtension}</span> file.
           </div>
         )}
     </div>

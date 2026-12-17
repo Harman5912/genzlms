@@ -141,8 +141,8 @@ export function NodeDetailPage() {
   if (loading && !node) {
     return (
       <div className="space-y-4">
-        <div className="h-8 w-64 animate-pulse rounded-lg bg-slate-200" />
-        <div className="aspect-video w-full animate-pulse rounded-2xl bg-slate-200" />
+        <div className="h-8 w-64 animate-pulse rounded-lg bg-white/[0.08]" />
+        <div className="gz-glow-card aspect-video w-full animate-pulse rounded-2xl" />
       </div>
     );
   }
@@ -150,11 +150,11 @@ export function NodeDetailPage() {
   if (!node) {
     return (
       <Card className="p-8 text-center">
-        <h2 className="text-lg font-bold text-slate-900">Learning Resource Not Found</h2>
-        <p className="mt-1 text-sm text-slate-600">
+        <h2 className="font-display text-lg font-bold text-[#F8F7FB]">Learning Resource Not Found</h2>
+        <p className="mt-1 text-sm text-[#F1EEF8]/70">
           This resource may have been archived or you may not have permission to view it.
         </p>
-        <Link to="/explore" className="mt-4 inline-block text-sm font-semibold text-indigo-600">
+        <Link to="/explore" className="mt-4 inline-block text-sm font-semibold text-[#1CB5FF]">
           ← Browse Explore Topics
         </Link>
       </Card>
@@ -193,18 +193,18 @@ export function NodeDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/explore"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A98BFF] hover:text-[#1CB5FF]"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Explore
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={handleBookmark}>
-            <Bookmark className={`h-3.5 w-3.5 ${isBookmarked ? 'fill-indigo-600 text-indigo-600' : ''}`} />
+            <Bookmark className={`h-3.5 w-3.5 ${isBookmarked ? 'fill-[#1CB5FF] text-[#1CB5FF]' : ''}`} />
             {isBookmarked ? 'Bookmarked' : 'Bookmark'}
           </Button>
           <Button
-            variant={currentProgress?.completed ? 'secondary' : 'primary'}
+            variant={currentProgress?.completed ? 'secondary' : 'cyan'}
             size="sm"
             onClick={handleMarkCompleted}
           >
@@ -214,7 +214,6 @@ export function NodeDetailPage() {
         </div>
       </div>
 
-      {/* Studio Video Player */}
       {primaryVideo && (
         <SecureVideoPlayer
           media={primaryVideo}
@@ -245,37 +244,38 @@ export function NodeDetailPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Main Lesson Column */}
         <div className="space-y-6 lg:col-span-8">
           <Card className="p-6">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="primary">{node.contentType.replace('_', ' ')}</Badge>
               <Badge variant="neutral">{node.difficulty}</Badge>
               {node.categoryName && <Badge variant="success">{node.categoryName}</Badge>}
-              <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-                <Clock className="h-3.5 w-3.5" /> {formatDurationMinutes(node.estimatedMinutes)}
+              <span className="inline-flex items-center gap-1 text-xs text-[#F1EEF8]/65">
+                <Clock className="h-3.5 w-3.5 text-[#1CB5FF]" /> {formatDurationMinutes(node.estimatedMinutes)}
               </span>
             </div>
 
-            <h1 className="mt-3 text-2xl font-bold text-slate-900 sm:text-3xl">{node.title}</h1>
-            <p className="mt-2 text-sm text-slate-600">{node.shortDescription}</p>
+            <h1 className="mt-3 font-display text-2xl font-bold text-[#F8F7FB] sm:text-3xl">
+              {node.title}
+            </h1>
+            <p className="mt-2 text-sm text-[#F1EEF8]/75">{node.shortDescription}</p>
 
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-500">
-              <span>By {node.authorName || 'Gen Z School Faculty'}</span>
+            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-[#A98BFF]">
+              <span>By {node.authorName || 'GenZSchool Faculty'}</span>
               <span>•</span>
               <span>Published {formatDate(node.publishedAt || node.createdAt)}</span>
             </div>
 
-            <div className="mt-6 whitespace-pre-line border-t border-slate-100 pt-5 text-sm leading-relaxed text-slate-800">
+            <div className="mt-6 whitespace-pre-line border-t border-white/10 pt-5 text-sm leading-relaxed text-[#F8F7FB]/90">
               {node.fullDescription}
             </div>
 
             {node.learningNotes && (
-              <div className="mt-6 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5">
-                <h2 className="flex items-center gap-2 text-sm font-bold text-indigo-950">
-                  <FileText className="h-4 w-4 text-indigo-600" /> Associated Learning Notes
+              <div className="mt-6 rounded-2xl border border-[#7B42F6]/35 bg-[#7B42F6]/15 p-5">
+                <h2 className="flex items-center gap-2 font-display text-sm font-bold text-[#F8F7FB]">
+                  <FileText className="h-4 w-4 text-[#1CB5FF]" /> Associated Learning Notes
                 </h2>
-                <div className="mt-2 whitespace-pre-line text-sm text-indigo-900">
+                <div className="mt-2 whitespace-pre-line text-sm text-[#F1EEF8]/85">
                   {node.learningNotes}
                 </div>
               </div>
@@ -287,7 +287,7 @@ export function NodeDetailPage() {
                   <Link
                     key={tag}
                     to={`/explore?q=${encodeURIComponent(tag)}`}
-                    className="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                    className="rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-1 font-mono text-xs text-[#F1EEF8]/80 hover:border-[#1CB5FF]/50 hover:text-[#1CB5FF]"
                   >
                     #{tag}
                   </Link>
@@ -296,10 +296,9 @@ export function NodeDetailPage() {
             )}
           </Card>
 
-          {/* Attached Documents & Media */}
           {otherAttachments.length > 0 && (
             <div className="space-y-4">
-              <h2 className="text-lg font-bold text-slate-900">
+              <h2 className="font-display text-lg font-bold text-[#F8F7FB]">
                 Attached Materials &amp; Documents ({otherAttachments.length})
               </h2>
               {otherAttachments.map((m) => (
@@ -308,10 +307,11 @@ export function NodeDetailPage() {
             </div>
           )}
 
-          {/* External References */}
           {node.externalReferences && node.externalReferences.length > 0 && (
             <Card className="p-6">
-              <h2 className="text-base font-bold text-slate-900">External Reference Links</h2>
+              <h2 className="font-display text-base font-bold text-[#F8F7FB]">
+                External Reference Links
+              </h2>
               <div className="mt-3 space-y-2.5">
                 {node.externalReferences.map((ref) => (
                   <a
@@ -319,34 +319,35 @@ export function NodeDetailPage() {
                     href={ref.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3.5 transition hover:border-indigo-300 hover:bg-indigo-50/30"
+                    className="flex items-start justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3.5 transition hover:border-[#1CB5FF]/50 hover:bg-white/[0.08]"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-indigo-700">{ref.title}</p>
+                      <p className="text-sm font-semibold text-[#1CB5FF]">{ref.title}</p>
                       {ref.description && (
-                        <p className="mt-0.5 text-xs text-slate-600">{ref.description}</p>
+                        <p className="mt-0.5 text-xs text-[#F1EEF8]/70">{ref.description}</p>
                       )}
-                      <p className="mt-1 font-mono text-[11px] text-slate-400">{ref.url}</p>
+                      <p className="mt-1 font-mono text-[11px] text-[#F1EEF8]/45">{ref.url}</p>
                     </div>
-                    <ExternalLink className="mt-1 h-4 w-4 shrink-0 text-slate-400" />
+                    <ExternalLink className="mt-1 h-4 w-4 shrink-0 text-[#A98BFF]" />
                   </a>
                 ))}
               </div>
             </Card>
           )}
 
-          {/* Previous / Next Navigation */}
           {(prevNode || nextNode) && (
             <div className="grid gap-4 sm:grid-cols-2">
               {prevNode ? (
                 <Link
                   to={`/node/${prevNode.id}`}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 hover:border-indigo-300"
+                  className="gz-glow-card rounded-2xl p-4"
                 >
-                  <p className="flex items-center gap-1 text-xs font-medium text-slate-500">
+                  <p className="flex items-center gap-1 text-xs font-medium text-[#A98BFF]">
                     <ArrowLeft className="h-3.5 w-3.5" /> Previous / Prerequisite
                   </p>
-                  <p className="mt-1 text-sm font-bold text-slate-900">{prevNode.title}</p>
+                  <p className="mt-1 font-display text-sm font-bold text-[#F8F7FB]">
+                    {prevNode.title}
+                  </p>
                 </Link>
               ) : (
                 <div />
@@ -354,44 +355,45 @@ export function NodeDetailPage() {
               {nextNode && (
                 <Link
                   to={`/node/${nextNode.id}`}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 text-right hover:border-indigo-300"
+                  className="gz-glow-card rounded-2xl p-4 text-right"
                 >
-                  <p className="flex items-center justify-end gap-1 text-xs font-medium text-indigo-600">
+                  <p className="flex items-center justify-end gap-1 text-xs font-medium text-[#1CB5FF]">
                     Next Recommended <ArrowRight className="h-3.5 w-3.5" />
                   </p>
-                  <p className="mt-1 text-sm font-bold text-slate-900">{nextNode.title}</p>
+                  <p className="mt-1 font-display text-sm font-bold text-[#F8F7FB]">
+                    {nextNode.title}
+                  </p>
                 </Link>
               )}
             </div>
           )}
         </div>
 
-        {/* Sidebar: Related Topics & Videos */}
         <div className="space-y-6 lg:col-span-4">
           <Card className="p-5">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <Network className="h-4 w-4 text-indigo-600" /> Connected Knowledge Nodes
+              <h2 className="flex items-center gap-2 font-display text-sm font-bold text-[#F8F7FB]">
+                <Network className="h-4 w-4 text-[#1CB5FF]" /> Connected Knowledge Nodes
               </h2>
-              <Link to="/knowledge-graph" className="text-xs text-indigo-600 hover:underline">
+              <Link to="/knowledge-graph" className="text-xs font-semibold text-[#1CB5FF] hover:underline">
                 Graph
               </Link>
             </div>
             <div className="mt-3 space-y-2.5">
               {connectedItems.length === 0 ? (
-                <p className="text-xs text-slate-500">No connected topics linked yet.</p>
+                <p className="text-xs text-[#F1EEF8]/55">No connected topics linked yet.</p>
               ) : (
                 connectedItems.map(({ rel, isOutgoing, otherNode }) => (
                   <Link
                     key={rel.id}
                     to={`/node/${otherNode!.id}`}
-                    className="block rounded-xl border border-slate-200 bg-slate-50 p-3 hover:border-indigo-300"
+                    className="block rounded-xl border border-white/10 bg-white/[0.04] p-3 transition hover:border-[#1CB5FF]/45 hover:bg-white/[0.08]"
                   >
-                    <p className="font-mono text-[10px] uppercase text-indigo-600">
+                    <p className="font-mono text-[10px] uppercase text-[#1CB5FF]">
                       {isOutgoing ? '→ ' : '← '}
                       {RELATIONSHIP_LABELS[rel.relationshipType]}
                     </p>
-                    <p className="mt-0.5 text-xs font-semibold text-slate-900">
+                    <p className="mt-0.5 text-xs font-semibold text-[#F8F7FB]">
                       {otherNode!.title}
                     </p>
                   </Link>
@@ -401,21 +403,21 @@ export function NodeDetailPage() {
           </Card>
 
           <Card className="p-5">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <PlayCircle className="h-4 w-4 text-emerald-600" /> Related Videos
+            <h2 className="flex items-center gap-2 font-display text-sm font-bold text-[#F8F7FB]">
+              <PlayCircle className="h-4 w-4 text-emerald-400" /> Related Videos
             </h2>
             <div className="mt-3 space-y-2.5">
               {relatedVideos.length === 0 ? (
-                <p className="text-xs text-slate-500">No related videos available yet.</p>
+                <p className="text-xs text-[#F1EEF8]/55">No related videos available yet.</p>
               ) : (
                 relatedVideos.map((v) => (
                   <Link
                     key={v.id}
                     to={`/node/${v.id}`}
-                    className="block rounded-xl border border-slate-200 p-3 hover:border-indigo-300"
+                    className="block rounded-xl border border-white/10 bg-white/[0.04] p-3 transition hover:border-[#1CB5FF]/45 hover:bg-white/[0.08]"
                   >
-                    <p className="text-xs font-semibold text-slate-900">{v.title}</p>
-                    <p className="mt-0.5 text-[11px] text-slate-500">
+                    <p className="text-xs font-semibold text-[#F8F7FB]">{v.title}</p>
+                    <p className="mt-0.5 text-[11px] text-[#F1EEF8]/60">
                       {formatDurationMinutes(v.estimatedMinutes)} • {v.difficulty}
                     </p>
                   </Link>

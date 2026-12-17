@@ -1,15 +1,20 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { SystemSettings } from '@genz-lms/shared';
-import { db } from '../lib/firebase';
+import { auth, db } from '../lib/firebase';
 
 const DEFAULT_SETTINGS: SystemSettings = {
   id: 'global',
   branding: {
-    schoolName: 'Gen Z School',
-    tagline: 'Centralized Learning & Knowledge Ecosystem',
-    primaryColor: '#3B49DF',
-    accentColor: '#059669',
+    schoolName: 'GenZSchool',
+    tagline: 'Learn Beyond Degrees.',
+    primaryColor: '#1CB5FF',
+    accentColor: '#7B42F6',
+    secondaryColor: '#D938E8',
+    backgroundAnimation: 'dot-matrix',
+    backgroundSpeed: 'normal',
+    glowIntensity: 'maximum',
   },
   uploadRestrictions: {
     maxFileSizeBytes: 2 * 1024 * 1024 * 1024,
@@ -20,6 +25,23 @@ const DEFAULT_SETTINGS: SystemSettings = {
   requireAdminApproval: true,
   updatedAt: new Date().toISOString(),
 };
+
+function normalizeBranding(raw?: Partial<SystemSettings['branding']>): SystemSettings['branding'] {
+  const merged = { ...DEFAULT_SETTINGS.branding, ...(raw || {}) };
+  // Upgrade legacy boilerplate defaults to GenZSchool palette unless customized
+  if (merged.primaryColor === '#3B49DF' && merged.accentColor === '#059669') {
+    merged.primaryColor = DEFAULT_SETTINGS.branding.primaryColor;
+    merged.accentColor = DEFAULT_SETTINGS.branding.accentColor;
+    merged.secondaryColor = merged.secondaryColor || DEFAULT_SETTINGS.branding.secondaryColor;
+  }
+  if (merged.schoolName === 'Gen Z School') {
+    merged.schoolName = 'GenZSchool';
+  }
+  if (merged.tagline === 'Centralized Learning & Knowledge Ecosystem') {
+    merged.tagline = 'Learn Beyond Degrees.';
+  }
+  return merged;
+}
 
 interface SettingsContextValue {
   settings: SystemSettings;
@@ -36,35 +58,63 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const ref = doc(db, 'settings', 'global');
-    const unsub = onSnapshot(
-      ref,
-      (snap) => {
-        if (snap.exists()) {
-          const data = snap.data() as SystemSettings;
-          setSettings({
-            ...DEFAULT_SETTINGS,
-            ...data,
-            branding: { ...DEFAULT_SETTINGS.branding, ...(data.branding || {}) },
-            uploadRestrictions: {
-              ...DEFAULT_SETTINGS.uploadRestrictions,
-              ...(data.uploadRestrictions || {}),
-            },
-          });
-        }
-        setLoading(false);
-      },
-      () => {
-        setLoading(false);
+    let unsubSettings: (() => void) | null = null;
+
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      if (unsubSettings) {
+        unsubSettings();
+        unsubSettings = null;
       }
-    );
-    return () => unsub();
+
+      if (!user) {
+        setSettings(DEFAULT_SETTINGS);
+        setLoading(false);
+        return;
+      }
+
+      const ref = doc(db, 'settings', 'global');
+      unsubSettings = onSnapshot(
+        ref,
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data() as SystemSettings;
+            setSettings({
+              ...DEFAULT_SETTINGS,
+              ...data,
+              branding: normalizeBranding(data.branding),
+              uploadRestrictions: {
+                ...DEFAULT_SETTINGS.uploadRestrictions,
+                ...(data.uploadRestrictions || {}),
+              },
+            });
+          } else {
+            setSettings(DEFAULT_SETTINGS);
+          }
+          setLoading(false);
+        },
+        () => {
+          setLoading(false);
+        }
+      );
+    });
+
+    return () => {
+      unsubAuth();
+      if (unsubSettings) unsubSettings();
+    };
   }, []);
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--brand-primary', settings.branding.primaryColor || '#3B49DF');
-    document.documentElement.style.setProperty('--brand-accent', settings.branding.accentColor || '#059669');
-    document.title = `${settings.branding.schoolName} — Learning Platform`;
+    const primary = settings.branding.primaryColor || '#1CB5FF';
+    const secondary = settings.branding.accentColor || '#7B42F6';
+    const accent = settings.branding.secondaryColor || '#D938E8';
+
+    document.documentElement.style.setProperty('--brand-primary', primary);
+    document.documentElement.style.setProperty('--brand-accent', secondary);
+    document.documentElement.style.setProperty('--gz-primary', primary);
+    document.documentElement.style.setProperty('--gz-secondary', secondary);
+    document.documentElement.style.setProperty('--gz-accent', accent);
+    document.title = `${settings.branding.schoolName || 'GenZSchool'} — ${settings.branding.tagline || 'Learn Beyond Degrees.'}`;
   }, [settings.branding]);
 
   return (

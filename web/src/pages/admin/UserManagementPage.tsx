@@ -152,9 +152,9 @@ export function UserManagementPage() {
     setUserProgress(res.progress);
   };
 
-  const assignableRoles = (['learner', 'media_contributor', 'content_manager', 'admin', 'owner'] as UserRole[]).filter(
-    (r) => actor && canAssignRole(actor.role, r)
-  );
+  const assignableRoles = (
+    ['learner', 'media_contributor', 'content_manager', 'admin', 'owner'] as UserRole[]
+  ).filter((r) => actor && canAssignRole(actor.role, r));
 
   const pendingApprovals = users.filter((u) => u.status === 'pending_approval');
 
@@ -166,7 +166,13 @@ export function UserManagementPage() {
         description="Invite members, approve registration requests, manage roles, suspend accounts, and review learning activity."
         actions={
           can('users:invite') && (
-            <Button onClick={() => { setCreatedInviteUrl(''); setInviteOpen(true); }}>
+            <Button
+              variant="cyan"
+              onClick={() => {
+                setCreatedInviteUrl('');
+                setInviteOpen(true);
+              }}
+            >
               <MailPlus className="h-4 w-4" /> Invite User
             </Button>
           )
@@ -174,22 +180,25 @@ export function UserManagementPage() {
       />
 
       {pendingApprovals.length > 0 && (
-        <Card className="border-amber-200 bg-amber-50/50 p-5 space-y-3">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-amber-950">
-            <ShieldAlert className="h-4 w-4 text-amber-600" /> Pending Registration Approvals ({pendingApprovals.length})
+        <Card className="space-y-3 border-amber-400/35 bg-amber-500/10 p-5">
+          <h2 className="flex items-center gap-2 font-display text-sm font-bold text-amber-200">
+            <ShieldAlert className="h-4 w-4 text-amber-400" /> Pending Registration Approvals (
+            {pendingApprovals.length})
           </h2>
           <div className="space-y-2">
             {pendingApprovals.map((u) => (
               <div
                 key={u.uid}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white px-4 py-3 text-xs"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/25 bg-black/40 px-4 py-3 text-xs"
               >
                 <div>
-                  <p className="font-bold text-slate-900">{u.displayName}</p>
-                  <p className="text-slate-500">{u.email} • Requested {formatDateTime(u.createdAt)}</p>
+                  <p className="font-bold text-[#F8F7FB]">{u.displayName}</p>
+                  <p className="text-[#F1EEF8]/65">
+                    {u.email} • Requested {formatDateTime(u.createdAt)}
+                  </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Button size="sm" onClick={() => handleApprove(u.uid, 'learner')}>
+                  <Button size="sm" variant="cyan" onClick={() => handleApprove(u.uid, 'learner')}>
                     <UserCheck className="h-3.5 w-3.5" /> Approve as Learner
                   </Button>
                   <Button size="sm" variant="danger" onClick={() => handleReject(u.uid)}>
@@ -202,39 +211,40 @@ export function UserManagementPage() {
         </Card>
       )}
 
-      {/* Users Table */}
       <Card className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+          <thead className="border-b border-white/10 bg-white/[0.04] text-[#A98BFF]">
             <tr>
               <th className="px-4 py-3 font-semibold">User</th>
               <th className="px-4 py-3 font-semibold">Role</th>
               <th className="px-4 py-3 font-semibold">Status</th>
               <th className="px-4 py-3 font-semibold">Verified</th>
               <th className="px-4 py-3 font-semibold">Joined</th>
-              <th className="px-4 py-3 font-semibold text-right">Actions</th>
+              <th className="px-4 py-3 text-right font-semibold">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-white/10">
             {loading ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={6} className="px-4 py-8 text-center text-[#F1EEF8]/60">
                   Loading users...
                 </td>
               </tr>
             ) : (
               users.map((u) => (
-                <tr key={u.uid} className="hover:bg-slate-50">
+                <tr key={u.uid} className="hover:bg-white/[0.04]">
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-slate-900">{u.displayName}</p>
-                    <p className="text-[11px] text-slate-500">{u.email}</p>
+                    <p className="font-semibold text-[#F8F7FB]">{u.displayName}</p>
+                    <p className="text-[11px] text-[#F1EEF8]/55">{u.email}</p>
                   </td>
                   <td className="px-4 py-3">
-                    {actor && can('users:assign_non_owner_roles') && (u.role !== 'owner' || actor.role === 'owner') ? (
+                    {actor &&
+                    can('users:assign_non_owner_roles') &&
+                    (u.role !== 'owner' || actor.role === 'owner') ? (
                       <select
                         value={u.role}
                         onChange={(e) => handleRoleChange(u.uid, e.target.value as UserRole)}
-                        className="rounded-lg border border-slate-300 px-2 py-1 text-xs"
+                        className="gz-input rounded-lg px-2 py-1 text-xs"
                       >
                         {assignableRoles.map((r) => (
                           <option key={r} value={r}>
@@ -252,25 +262,31 @@ export function UserManagementPage() {
                         u.status === 'active'
                           ? 'success'
                           : u.status === 'suspended' || u.status === 'deactivated'
-                          ? 'danger'
-                          : 'warning'
+                            ? 'danger'
+                            : 'warning'
                       }
                     >
                       {u.status}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3">{u.emailVerified ? 'Yes' : 'No'}</td>
-                  <td className="px-4 py-3 text-slate-500">{formatDate(u.createdAt)}</td>
+                  <td className="px-4 py-3 text-[#F1EEF8]/80">{u.emailVerified ? 'Yes' : 'No'}</td>
+                  <td className="px-4 py-3 text-[#F1EEF8]/60">{formatDate(u.createdAt)}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex items-center gap-1.5">
                       <Button size="sm" variant="ghost" onClick={() => openProgress(u)}>
                         Progress
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => handleResetLink(u)} title="Password Reset Link">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleResetLink(u)}
+                        title="Password Reset Link"
+                      >
                         <KeyRound className="h-3.5 w-3.5" />
                       </Button>
-                      {u.uid !== actor?.uid && can('users:manage_status') && (
-                        u.status === 'active' ? (
+                      {u.uid !== actor?.uid &&
+                        can('users:manage_status') &&
+                        (u.status === 'active' ? (
                           <Button
                             size="sm"
                             variant="outline"
@@ -286,8 +302,7 @@ export function UserManagementPage() {
                           >
                             Activate
                           </Button>
-                        )
-                      )}
+                        ))}
                     </div>
                   </td>
                 </tr>
@@ -297,21 +312,28 @@ export function UserManagementPage() {
         </table>
       </Card>
 
-      {/* Active Invitations */}
       {invitations.length > 0 && (
         <Card className="p-5">
-          <h2 className="mb-3 text-sm font-bold text-slate-900">Invitations</h2>
-          <div className="divide-y divide-slate-100 text-xs">
+          <h2 className="mb-3 font-display text-sm font-bold text-[#F8F7FB]">Invitations</h2>
+          <div className="divide-y divide-white/10 text-xs">
             {invitations.map((inv) => (
               <div key={inv.id} className="flex items-center justify-between py-2.5">
                 <div>
-                  <span className="font-semibold text-slate-900">{inv.email}</span>
-                  <span className="ml-2 text-slate-500">
+                  <span className="font-semibold text-[#F8F7FB]">{inv.email}</span>
+                  <span className="ml-2 text-[#F1EEF8]/60">
                     ({ROLE_LABELS[inv.role]}) • Expires {formatDate(inv.expiresAt)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant={inv.status === 'accepted' ? 'success' : inv.status === 'pending' ? 'primary' : 'neutral'}>
+                  <Badge
+                    variant={
+                      inv.status === 'accepted'
+                        ? 'success'
+                        : inv.status === 'pending'
+                          ? 'primary'
+                          : 'neutral'
+                    }
+                  >
                     {inv.status}
                   </Badge>
                   {inv.status === 'pending' && (
@@ -321,7 +343,7 @@ export function UserManagementPage() {
                         await apiRequest(`/users/invitations/${inv.id}/revoke`, { method: 'POST' });
                         loadData();
                       }}
-                      className="text-red-600 hover:underline"
+                      className="text-rose-400 hover:underline cursor-pointer"
                     >
                       Revoke
                     </button>
@@ -333,26 +355,25 @@ export function UserManagementPage() {
         </Card>
       )}
 
-      {/* Invite Modal */}
       <Modal open={inviteOpen} onClose={() => setInviteOpen(false)} title="Invite New Member">
         <form onSubmit={handleInvite} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700">Email Address</label>
+            <label className="block text-xs font-medium text-[#F1EEF8]/80">Email Address</label>
             <input
               type="email"
               required
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
-              placeholder="member@genzschool.edu"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+              placeholder="member@genzschool.in"
+              className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700">Assigned Role</label>
+            <label className="block text-xs font-medium text-[#F1EEF8]/80">Assigned Role</label>
             <select
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value as UserRole)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+              className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
             >
               {assignableRoles.map((r) => (
                 <option key={r} value={r}>
@@ -361,21 +382,21 @@ export function UserManagementPage() {
               ))}
             </select>
           </div>
-          <Button type="submit" className="w-full">
+          <Button type="submit" variant="cyan" className="w-full">
             Generate Invitation Link
           </Button>
         </form>
 
         {createdInviteUrl && (
-          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs">
-            <p className="flex items-center gap-1 font-semibold text-emerald-900">
-              <CheckCircle2 className="h-4 w-4" /> Share this private invitation URL:
+          <div className="mt-4 rounded-xl border border-emerald-400/35 bg-emerald-500/15 p-3 text-xs">
+            <p className="flex items-center gap-1 font-semibold text-emerald-200">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400" /> Share this private invitation URL:
             </p>
             <div className="mt-2 flex items-center gap-2">
               <input
                 readOnly
                 value={createdInviteUrl}
-                className="flex-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 font-mono text-[11px]"
+                className="gz-input flex-1 rounded-lg px-2.5 py-1.5 font-mono text-[11px]"
               />
               <Button
                 size="sm"
@@ -389,21 +410,22 @@ export function UserManagementPage() {
         )}
       </Modal>
 
-      {/* User Progress Modal */}
       <Modal
         open={Boolean(progressModalUser)}
         onClose={() => setProgressModalUser(null)}
         title={`Learning Progress — ${progressModalUser?.displayName || ''}`}
       >
         {userProgress.length === 0 ? (
-          <p className="text-xs text-slate-500">No learning activity recorded for this user yet.</p>
+          <p className="text-xs text-[#F1EEF8]/60">
+            No learning activity recorded for this user yet.
+          </p>
         ) : (
-          <div className="divide-y divide-slate-100 text-xs">
+          <div className="divide-y divide-white/10 text-xs">
             {userProgress.map((p) => (
               <div key={p.id} className="flex items-center justify-between py-2.5">
-                <span className="font-mono">{p.nodeId}</span>
+                <span className="font-mono text-[#F8F7FB]">{p.nodeId}</span>
                 <div className="flex items-center gap-2">
-                  <span>{p.progressPercent}%</span>
+                  <span className="text-[#1CB5FF]">{p.progressPercent}%</span>
                   <Badge variant={p.completed ? 'success' : 'neutral'}>
                     {p.completed ? 'Completed' : 'In Progress'}
                   </Badge>

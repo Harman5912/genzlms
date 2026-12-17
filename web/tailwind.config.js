@@ -10,8 +10,21 @@ export default {
       },
       colors: {
         brand: {
-          primary: 'var(--brand-primary, #3B49DF)',
-          accent: 'var(--brand-accent, #059669)',
+          primary: 'var(--brand-primary, #1CB5FF)',
+          accent: 'var(--brand-accent, #7B42F6)',
+          magenta: '#D938E8',
+          violetText: '#A98BFF',
+          night: '#000000',
+          surface: '#05050B',
+        },
+        gz: {
+          primary: 'var(--gz-primary, #1CB5FF)',
+          secondary: 'var(--gz-secondary, #7B42F6)',
+          accent: 'var(--gz-accent, #D938E8)',
+          bg: 'var(--gz-bg, #000000)',
+          surface: 'var(--gz-surface, #05050B)',
+          text: 'var(--gz-text, #F8F7FB)',
+          violetText: '#A98BFF',
         },
       },
     },

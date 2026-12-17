@@ -14,6 +14,7 @@ import {
 } from '../../hooks/useLmsData';
 import { toggleBookmark } from '../../lib/learnerActions';
 import { NodeCard } from '../../components/knowledge/NodeCard';
+import { ScrollReveal } from '../../components/effects/ScrollReveal';
 import { Badge, Card, EmptyState, PageHeader, SkeletonCard } from '../../components/ui/Primitives';
 
 export function ExploreTopicsPage() {
@@ -115,76 +116,78 @@ export function ExploreTopicsPage() {
       />
 
       {/* Search + Filters */}
-      <Card className="p-4 sm:p-5 space-y-4">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={queryText}
-            onChange={(e) => {
-              setQueryText(e.target.value);
-              setSearchParams(e.target.value ? { q: e.target.value } : {});
-            }}
-            placeholder="Search by topic, title, keyword, or tag..."
-            className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-4 text-sm focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
+      <ScrollReveal initialVisible>
+        <Card className="space-y-4 p-4 sm:p-5">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A98BFF]" />
+            <input
+              type="search"
+              value={queryText}
+              onChange={(e) => {
+                setQueryText(e.target.value);
+                setSearchParams(e.target.value ? { q: e.target.value } : {});
+              }}
+              placeholder="Search by topic, title, keyword, or tag..."
+              className="gz-input w-full rounded-xl py-2.5 pl-10 pr-4 text-sm"
+            />
+          </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <select
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
-          >
-            <option value="all">All Categories</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              className="gz-input rounded-xl px-3 py-2 text-xs"
+            >
+              <option value="all">All Categories</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
 
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
-          >
-            <option value="all">All Resource Types</option>
-            <option value="topic">Topic</option>
-            <option value="lesson">Lesson</option>
-            <option value="video">Video</option>
-            <option value="article">Article</option>
-            <option value="document">Document</option>
-            <option value="tutorial">Tutorial</option>
-            <option value="assignment">Assignment</option>
-            <option value="quiz">Quiz</option>
-            <option value="exercise">Practical Exercise</option>
-            <option value="external_link">External Link</option>
-          </select>
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="gz-input rounded-xl px-3 py-2 text-xs"
+            >
+              <option value="all">All Resource Types</option>
+              <option value="topic">Topic</option>
+              <option value="lesson">Lesson</option>
+              <option value="video">Video</option>
+              <option value="article">Article</option>
+              <option value="document">Document</option>
+              <option value="tutorial">Tutorial</option>
+              <option value="assignment">Assignment</option>
+              <option value="quiz">Quiz</option>
+              <option value="exercise">Practical Exercise</option>
+              <option value="external_link">External Link</option>
+            </select>
 
-          <select
-            value={difficultyFilter}
-            onChange={(e) => setDifficultyFilter(e.target.value)}
-            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
-          >
-            <option value="all">All Difficulty Levels</option>
-            <option value="beginner">Beginner</option>
-            <option value="intermediate">Intermediate</option>
-            <option value="advanced">Advanced</option>
-          </select>
+            <select
+              value={difficultyFilter}
+              onChange={(e) => setDifficultyFilter(e.target.value)}
+              className="gz-input rounded-xl px-3 py-2 text-xs"
+            >
+              <option value="all">All Difficulty Levels</option>
+              <option value="beginner">Beginner</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+            </select>
 
-          <select
-            value={durationFilter}
-            onChange={(e) => setDurationFilter(e.target.value)}
-            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
-          >
-            <option value="all">Any Duration</option>
-            <option value="short">Quick (&le; 15 min)</option>
-            <option value="medium">Standard (16–45 min)</option>
-            <option value="long">Deep Dive (&gt; 45 min)</option>
-          </select>
-        </div>
-      </Card>
+            <select
+              value={durationFilter}
+              onChange={(e) => setDurationFilter(e.target.value)}
+              className="gz-input rounded-xl px-3 py-2 text-xs"
+            >
+              <option value="all">Any Duration</option>
+              <option value="short">Quick (&le; 15 min)</option>
+              <option value="medium">Standard (16–45 min)</option>
+              <option value="long">Deep Dive (&gt; 45 min)</option>
+            </select>
+          </div>
+        </Card>
+      </ScrollReveal>
 
       {/* Unified Cross-Entity Search Results */}
       {qLower &&
@@ -192,49 +195,49 @@ export function ExploreTopicsPage() {
           matchingPaths.length > 0 ||
           matchingMedia.length > 0 ||
           matchingAnnouncements.length > 0) && (
-          <Card className="p-5 space-y-4">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <Filter className="h-4 w-4 text-indigo-600" /> Matching Courses, Paths, Media &amp; Announcements
+          <Card className="space-y-4 p-5">
+            <h2 className="flex items-center gap-2 font-display text-sm font-bold text-[#F8F7FB]">
+              <Filter className="h-4 w-4 text-[#1CB5FF]" /> Matching Courses, Paths, Media &amp; Announcements
             </h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {matchingCourses.slice(0, 4).map((c) => (
                 <Link
                   key={c.id}
                   to={`/courses/${c.id}`}
-                  className="rounded-xl border border-slate-200 p-3 hover:border-indigo-300"
+                  className="rounded-xl border border-white/10 bg-white/[0.04] p-3 transition hover:border-[#1CB5FF]/50 hover:bg-white/[0.08]"
                 >
                   <Badge variant="primary">Course</Badge>
-                  <p className="mt-1.5 text-xs font-semibold text-slate-900">{c.title}</p>
+                  <p className="mt-1.5 text-xs font-semibold text-[#F8F7FB]">{c.title}</p>
                 </Link>
               ))}
               {matchingPaths.slice(0, 4).map((p) => (
                 <Link
                   key={p.id}
                   to={`/learning-paths/${p.id}`}
-                  className="rounded-xl border border-slate-200 p-3 hover:border-indigo-300"
+                  className="rounded-xl border border-white/10 bg-white/[0.04] p-3 transition hover:border-[#1CB5FF]/50 hover:bg-white/[0.08]"
                 >
                   <Badge variant="success">Learning Path</Badge>
-                  <p className="mt-1.5 text-xs font-semibold text-slate-900">{p.title}</p>
+                  <p className="mt-1.5 text-xs font-semibold text-[#F8F7FB]">{p.title}</p>
                 </Link>
               ))}
               {matchingMedia.slice(0, 4).map((m) => (
                 <Link
                   key={m.id}
                   to={`/gallery?q=${encodeURIComponent(m.fileName)}`}
-                  className="rounded-xl border border-slate-200 p-3 hover:border-indigo-300"
+                  className="rounded-xl border border-white/10 bg-white/[0.04] p-3 transition hover:border-[#1CB5FF]/50 hover:bg-white/[0.08]"
                 >
                   <Badge variant="neutral">Media ({m.mediaType})</Badge>
-                  <p className="mt-1.5 truncate text-xs font-semibold text-slate-900">{m.fileName}</p>
+                  <p className="mt-1.5 truncate text-xs font-semibold text-[#F8F7FB]">{m.fileName}</p>
                 </Link>
               ))}
               {matchingAnnouncements.slice(0, 4).map((a) => (
                 <Link
                   key={a.id}
                   to="/announcements"
-                  className="rounded-xl border border-slate-200 p-3 hover:border-indigo-300"
+                  className="rounded-xl border border-white/10 bg-white/[0.04] p-3 transition hover:border-[#1CB5FF]/50 hover:bg-white/[0.08]"
                 >
                   <Badge variant="warning">Announcement</Badge>
-                  <p className="mt-1.5 truncate text-xs font-semibold text-slate-900">{a.title}</p>
+                  <p className="mt-1.5 truncate text-xs font-semibold text-[#F8F7FB]">{a.title}</p>
                 </Link>
               ))}
             </div>

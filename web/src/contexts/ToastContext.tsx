@@ -40,24 +40,24 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`flex items-start gap-3 rounded-xl border bg-white p-4 shadow-lg transition-all ${
+            className={`gz-glow-card flex items-start gap-3 rounded-xl border p-4 shadow-xl transition-all animate-gz-enter ${
               t.type === 'error'
-                ? 'border-red-200'
+                ? 'border-rose-400/45'
                 : t.type === 'success'
-                ? 'border-emerald-200'
-                : 'border-slate-200'
+                  ? 'border-emerald-400/45'
+                  : 'border-[#1CB5FF]/45'
             }`}
           >
-            {t.type === 'success' && <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />}
-            {t.type === 'error' && <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />}
-            {t.type === 'info' && <Info className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />}
+            {t.type === 'success' && <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />}
+            {t.type === 'error' && <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />}
+            {t.type === 'info' && <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#1CB5FF]" />}
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-slate-900">{t.title}</p>
-              {t.description && <p className="mt-0.5 text-xs text-slate-600">{t.description}</p>}
+              <p className="text-sm font-semibold text-[#F8F7FB]">{t.title}</p>
+              {t.description && <p className="mt-0.5 text-xs text-[#F1EEF8]/75">{t.description}</p>}
             </div>
             <button
               onClick={() => dismiss(t.id)}
-              className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              className="rounded p-1 text-[#F1EEF8]/50 hover:bg-white/10 hover:text-white cursor-pointer"
               aria-label="Dismiss notification"
             >
               <X className="h-4 w-4" />

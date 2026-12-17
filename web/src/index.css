@@ -3,14 +3,624 @@
 @tailwind utilities;
 
 :root {
-  --brand-primary: #3B49DF;
-  --brand-accent: #059669;
+  --gz-primary: #1cb5ff;
+  --gz-secondary: #7b42f6;
+  --gz-accent: #d938e8;
+  --gz-bg: #000000;
+  --gz-surface: #05050b;
+  --gz-text: #f8f7fb;
+  --gz-muted: rgba(241, 238, 248, 0.75);
+  --brand-primary: #1cb5ff;
+  --brand-accent: #7b42f6;
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--gz-bg);
+}
+
+body {
+  background-color: var(--gz-bg);
+  color: var(--gz-text);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow-x: hidden;
 }
 
 @layer base {
   h1, h2, h3, h4 {
-    @apply font-display tracking-tight;
+    font-family: "Space Grotesk", "Inter", sans-serif;
+    @apply tracking-tight;
   }
+}
+
+::selection {
+  background: rgba(168, 85, 247, 0.4);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   GenZSchool Keyframes (Ported from genz/src/app/globals.css)
+   ========================================================================== */
+@keyframes gradientShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px) translateX(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-28px) translateX(16px) scale(1.08);
+  }
+}
+
+@keyframes floatSlower {
+  0%,
+  100% {
+    transform: translateY(0px) translateX(0px) scale(1);
+  }
+  50% {
+    transform: translateY(24px) translateX(-20px) scale(1.1);
+  }
+}
+
+@keyframes pulseAura {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes gridBreathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.82;
+  }
+}
+
+@keyframes gridPulseRing {
+  0% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  70% {
+    opacity: 0.25;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.75);
+  }
+}
+
+@keyframes partnersMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(calc(-50% - 12px));
+  }
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+@keyframes toolsMarquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(calc(-50% - 10px));
+  }
+}
+
+@keyframes heroBgSlide {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(-50% - 9px), 0, 0);
+  }
+}
+
+@keyframes collageShine {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.6;
+  }
+  38% {
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes collageInnerGlow {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 1px rgba(123, 66, 246, 0.28),
+      inset 0 0 26px -8px rgba(28, 181, 255, 0.32);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 1px rgba(28, 181, 255, 0.55),
+      inset 0 0 40px -6px rgba(217, 56, 232, 0.45);
+  }
+}
+
+@keyframes collageKenBurns {
+  0% {
+    transform: scale(1.01);
+  }
+  100% {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes reviewFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes borderGlowPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 24px -6px rgba(30, 144, 255, 0.45),
+      0 0 42px -10px rgba(168, 85, 247, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 0 36px -4px rgba(30, 144, 255, 0.72),
+      0 0 64px -6px rgba(168, 85, 247, 0.72);
+  }
+}
+
+@keyframes spotlightFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spotlightCenterIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes spotlightLeftIn {
+  from {
+    opacity: 0;
+    transform: translateX(-44px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes spotlightRightIn {
+  from {
+    opacity: 0;
+    transform: translateX(44px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes verticalMarqueeUp {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes verticalMarqueeDown {
+  0% {
+    transform: translateY(-50%);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes gzPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   GenZSchool Background & Motion Classes
+   ========================================================================== */
+.mesh-bg {
+  background-color: var(--gz-bg);
+  background-image: linear-gradient(180deg, var(--gz-bg) 0%, var(--gz-surface) 100%);
+}
+
+.bg-grid-pattern {
+  background-size: 26px 26px;
+  background-image: radial-gradient(circle, rgba(123, 66, 246, 0.14) 0.9px, transparent 0.9px);
+  animation: gridBreathe 6s ease-in-out infinite;
+  transform-origin: center center;
+}
+
+.bg-grid-pulse-overlay {
+  background-size: 28px 28px;
+  background-image: radial-gradient(circle, rgba(28, 181, 255, 0.34) 1.35px, transparent 1.35px);
+  mask-image: radial-gradient(circle at 50% 45%, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 80%);
+  -webkit-mask-image: radial-gradient(circle at 50% 45%, #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 80%);
+  animation: gridBreathe 5.5s ease-in-out infinite;
+}
+
+.bg-grid-pulse-wave {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(92vw, 960px);
+  height: min(92vw, 960px);
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    transparent 35%,
+    rgba(28, 181, 255, 0.18) 52%,
+    rgba(123, 66, 246, 0.22) 64%,
+    rgba(217, 56, 232, 0.16) 74%,
+    transparent 82%
+  );
+  filter: blur(22px);
+  animation: gridPulseRing 6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-float-slow {
+  animation: floatSlow 8.5s ease-in-out infinite;
+}
+
+.animate-float-slower {
+  animation: floatSlower 13s ease-in-out infinite;
+}
+
+.animate-pulse-aura {
+  animation: pulseAura 6.5s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: spinSlow 24s linear infinite;
+}
+
+.animate-gz-enter {
+  animation: gzPageEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.marquee-wrapper {
+  contain: layout style;
+  mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 56px, #000 calc(100% - 56px), transparent);
+}
+
+@media (max-width: 639px) {
+  .marquee-wrapper {
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.gz-shimmer-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.gz-shimmer-sweep::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.22),
+    transparent
+  );
+  animation: shimmerSweep 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Interactive Media / Node Card Tiles */
+.gz-collage-tile {
+  position: relative;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.5s ease, border-color 0.5s ease;
+}
+
+.gz-collage-tile.gz-anim-lift:hover {
+  transform: translateY(-6px);
+  border-color: rgba(28, 181, 255, 0.55);
+}
+
+.gz-collage-tile.gz-anim-tilt:hover {
+  transform: perspective(900px) rotateX(2.5deg) rotateY(-3.5deg) translateY(-4px);
+  border-color: rgba(123, 66, 246, 0.6);
+}
+
+.gz-collage-tile.gz-anim-lift.gz-anim-tilt:hover {
+  transform: perspective(900px) rotateX(2.5deg) rotateY(-3.5deg) translateY(-6px);
+}
+
+.gz-collage-tile::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 46%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.14),
+    rgba(28, 181, 255, 0.14),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-18deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gz-collage-tile.gz-anim-sweep::after {
+  animation: collageShine 7.5s ease-in-out infinite;
+  animation-delay: var(--collage-delay, 0s);
+}
+
+.gz-collage-tile.gz-anim-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: collageInnerGlow 5.4s ease-in-out infinite;
+  animation-delay: var(--collage-delay, 0s);
+}
+
+.gz-collage-tile.gz-anim-kenburns .gz-kenburns-wrap {
+  animation: collageKenBurns 22s ease-in-out infinite alternate;
+}
+
+.gz-beam-card {
+  animation: borderGlowPulse 4.5s ease-in-out infinite;
+}
+
+.gz-program-hover {
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.32s ease,
+    box-shadow 0.32s ease,
+    background-color 0.32s ease;
+  box-shadow: 0 0 24px -12px rgba(168, 85, 247, 0.32);
+}
+
+.gz-program-hover:hover {
+  transform: translateY(-5px) scale(1.015);
+  border-color: rgba(192, 132, 252, 0.72);
+  box-shadow:
+    0 20px 44px -14px rgba(0, 0, 0, 0.85),
+    0 0 42px -6px rgba(168, 85, 247, 0.65);
+}
+
+.gz-program-hover-cyan {
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.32s ease,
+    box-shadow 0.32s ease,
+    background-color 0.32s ease;
+  box-shadow: 0 0 24px -12px rgba(28, 181, 255, 0.3);
+}
+
+.gz-program-hover-cyan:hover {
+  transform: translateY(-5px) scale(1.015);
+  border-color: rgba(103, 232, 249, 0.72);
+  box-shadow:
+    0 20px 44px -14px rgba(0, 0, 0, 0.85),
+    0 0 42px -6px rgba(28, 181, 255, 0.62);
+}
+
+/* ==========================================================================
+   Luminous Aurora Prism Cards, Buttons, Pills, Text & Inputs
+   ========================================================================== */
+.gz-glow-card {
+  position: relative;
+  background: linear-gradient(
+    155deg,
+    rgba(11, 14, 31, 0.86) 0%,
+    rgba(5, 5, 11, 0.94) 100%
+  );
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(123, 66, 246, 0.28);
+  box-shadow:
+    0 0 0 1px rgba(123, 66, 246, 0.14),
+    0 20px 50px -18px rgba(0, 0, 0, 0.88),
+    0 0 42px -12px rgba(123, 66, 246, 0.38),
+    0 0 24px -14px rgba(28, 181, 255, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease, border-color 0.32s ease;
+}
+
+.gz-glow-card:hover {
+  border-color: rgba(28, 181, 255, 0.5);
+  box-shadow:
+    0 0 0 1px rgba(28, 181, 255, 0.28),
+    0 26px 65px -16px rgba(0, 0, 0, 0.92),
+    0 0 60px -8px rgba(123, 66, 246, 0.55),
+    0 0 38px -10px rgba(28, 181, 255, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.gz-glow-btn {
+  position: relative;
+  background: linear-gradient(135deg, var(--gz-primary) 0%, var(--gz-secondary) 55%, var(--gz-accent) 100%);
+  background-size: 160% 160%;
+  color: #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 12px 34px -6px rgba(123, 66, 246, 0.65),
+    0 0 34px -4px rgba(28, 181, 255, 0.52);
+  transition: transform 0.22s ease, box-shadow 0.28s ease, background-position 0.35s ease;
+}
+
+.gz-glow-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background-position: 100% 50%;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.35),
+    0 18px 46px -4px rgba(123, 66, 246, 0.85),
+    0 0 48px -2px rgba(28, 181, 255, 0.75);
+}
+
+/* Brand-compliant solid Signal Cyan CTA with black text (9.1:1 contrast) */
+.gz-cyan-cta {
+  background-color: #1cb5ff;
+  color: #05050b;
+  font-weight: 700;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.25),
+    0 10px 30px -6px rgba(28, 181, 255, 0.65);
+  transition: transform 0.22s ease, box-shadow 0.28s ease, background-color 0.2s ease;
+}
+
+.gz-cyan-cta:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background-color: #4dc7ff;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.4),
+    0 14px 38px -4px rgba(28, 181, 255, 0.85);
+}
+
+.gz-glow-pill {
+  background: linear-gradient(
+    135deg,
+    rgba(123, 66, 246, 0.34),
+    rgba(28, 181, 255, 0.2)
+  );
+  border: 1px solid rgba(169, 139, 255, 0.38);
+  box-shadow:
+    0 0 26px -6px rgba(123, 66, 246, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+}
+
+.gz-text-gradient {
+  background: linear-gradient(135deg, var(--gz-primary) 0%, var(--gz-secondary) 55%, var(--gz-accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gz-aurora-divider {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(28, 181, 255, 0.55) 25%,
+    rgba(123, 66, 246, 0.75) 50%,
+    rgba(217, 56, 232, 0.55) 75%,
+    transparent 100%
+  );
+  box-shadow: 0 0 18px rgba(123, 66, 246, 0.65);
+}
+
+.gz-input {
+  background-color: rgba(8, 12, 28, 0.85);
+  border: 1px solid rgba(169, 139, 255, 0.26);
+  color: #f8f7fb;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.gz-input::placeholder {
+  color: rgba(241, 238, 248, 0.45);
+}
+
+.gz-input:focus {
+  outline: none;
+  border-color: rgba(28, 181, 255, 0.7);
+  background-color: rgba(11, 16, 36, 0.95);
+  box-shadow: 0 0 0 3px rgba(28, 181, 255, 0.16);
+}
+
+.gz-input option {
+  background-color: #080c1f;
+  color: #f8f7fb;
 }
 
 .line-clamp-2 {
@@ -25,4 +635,53 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mesh-bg,
+  .bg-grid-pattern,
+  .bg-grid-pulse-overlay,
+  .bg-grid-pulse-wave,
+  .animate-float-slow,
+  .animate-float-slower,
+  .animate-pulse-aura,
+  .animate-spin-slow,
+  .animate-gz-enter,
+  .gz-shimmer-sweep::after,
+  .gz-collage-tile::after,
+  .gz-collage-tile.gz-anim-glow::before,
+  .gz-collage-tile.gz-anim-kenburns .gz-kenburns-wrap,
+  .gz-beam-card {
+    animation: none !important;
+  }
+
+  .gz-program-hover,
+  .gz-program-hover-cyan,
+  .gz-collage-tile {
+    transition: none;
+  }
+}
+
+@media (max-width: 767px), (hover: none) {
+  .gz-glow-card {
+    background: linear-gradient(
+      155deg,
+      rgba(9, 12, 26, 0.95) 0%,
+      rgba(4, 5, 12, 0.97) 100%
+    );
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .gz-glow-pill {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .gz-beam-card,
+  .gz-collage-tile.gz-anim-glow::before,
+  .gz-collage-tile.gz-anim-sweep::after,
+  .gz-collage-tile.gz-anim-kenburns .gz-kenburns-wrap {
+    animation: none !important;
+  }
 }

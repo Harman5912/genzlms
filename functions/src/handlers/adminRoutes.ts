@@ -88,8 +88,31 @@ adminRouter.patch('/settings', async (req, res) => {
           tagline: z.string().max(240),
           primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
           accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+          secondaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
           logoMediaId: z.string().optional(),
           logoUrl: z.string().optional(),
+          backgroundAnimation: z
+            .enum([
+              'dot-matrix',
+              'aurora-waves',
+              'starfield',
+              'constellation',
+              'floating-orbs',
+              'cyber-ripples',
+              'neon-rain',
+              'dna-helix',
+              'solar-vortex',
+              'hex-grid',
+              'audio-bars',
+              'plasma-lava',
+              'laser-grid',
+              'shooting-meteors',
+              'circuit-pulses',
+              'static-mesh',
+            ])
+            .optional(),
+          backgroundSpeed: z.enum(['slow', 'normal', 'fast']).optional(),
+          glowIntensity: z.enum(['subtle', 'vibrant', 'maximum']).optional(),
         })
         .optional(),
       uploadRestrictions: z
@@ -112,15 +135,19 @@ adminRouter.patch('/settings', async (req, res) => {
 
     const ref = db.doc('settings/global');
     const snap = await ref.get();
-    const existing = snap.exists
+    const existing: SystemSettings = snap.exists
       ? (snap.data() as SystemSettings)
       : {
           id: 'global',
           branding: {
-            schoolName: 'Gen Z School',
-            tagline: 'Centralized Learning & Knowledge Ecosystem',
-            primaryColor: '#3B49DF',
-            accentColor: '#059669',
+            schoolName: 'GenZSchool',
+            tagline: 'Learn Beyond Degrees.',
+            primaryColor: '#1CB5FF',
+            accentColor: '#7B42F6',
+            secondaryColor: '#D938E8',
+            backgroundAnimation: 'dot-matrix',
+            backgroundSpeed: 'normal',
+            glowIntensity: 'maximum',
           },
           uploadRestrictions: {
             maxFileSizeBytes: 2 * 1024 * 1024 * 1024,

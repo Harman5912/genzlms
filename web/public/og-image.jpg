@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/logo.jpeg" />
+    <link rel="shortcut icon" href="/logo.jpeg" />
+    <link rel="apple-touch-icon" href="/mainLogo.jpeg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>GenZSchool — Learn Beyond Degrees | AI Masterclass for College Students</title>
+    <meta
+      name="description"
+      content="GenZSchool delivers practical, hands-on AI Masterclasses for college students — Generative AI, Prompt Engineering, AI Automation & 20+ industry tools. Book a free workshop for your college."
+    />
+    <meta name="keywords" content="GenZSchool, AI Masterclass, Generative AI training, Prompt Engineering, AI workshop for colleges, Kanpur AI training, Ayush Rastogi, Khul Kar Socho" />
+    <meta name="author" content="GenZSchool" />
+    <link rel="canonical" href="https://www.genzschool.in/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="GenZSchool — Learn Beyond Degrees" />
+    <meta property="og:description" content="Practical AI learning for the real world. Hands-on Generative AI, Prompt Engineering & Automation workshops for college students." />
+    <meta property="og:url" content="https://www.genzschool.in/" />
+    <meta property="og:image" content="/og-image.jpg" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GenZSchool — Learn Beyond Degrees" />
+    <meta name="twitter:description" content="Practical AI learning for the real world. Book a free AI Masterclass for your college." />
+    <meta name="twitter:image" content="/og-image.jpg" />
+
+    <!-- Preconnect for fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+
+    <script type="module" crossorigin src="/assets/index-D4bD-cUS.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-CIh7Z5MW.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

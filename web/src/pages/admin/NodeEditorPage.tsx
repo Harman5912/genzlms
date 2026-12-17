@@ -180,7 +180,11 @@ export function NodeEditorPage() {
             <Button variant="outline" onClick={() => handleSave('draft')} loading={saving}>
               Save Draft
             </Button>
-            <Button onClick={() => handleSave(status === 'scheduled' ? 'scheduled' : 'published')} loading={saving}>
+            <Button
+              variant="cyan"
+              onClick={() => handleSave(status === 'scheduled' ? 'scheduled' : 'published')}
+              loading={saving}
+            >
               <Save className="h-4 w-4" />
               {status === 'scheduled' ? 'Schedule Publication' : 'Publish Now'}
             </Button>
@@ -190,65 +194,72 @@ export function NodeEditorPage() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
-          <Card className="p-6 space-y-4">
-            <h2 className="text-base font-bold text-slate-900">Core Curriculum Details</h2>
+          <Card className="space-y-4 p-6">
+            <h2 className="font-display text-base font-bold text-[#F8F7FB]">
+              Core Curriculum Details
+            </h2>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Title *</label>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">Title *</label>
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Introduction to Artificial Intelligence"
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                placeholder="e.g., Building a RAG Chatbot with Hugging Face"
+                className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700">Short Summary *</label>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">Short Summary *</label>
               <input
                 type="text"
                 required
                 value={shortDescription}
                 onChange={(e) => setShortDescription(e.target.value)}
                 placeholder="Concise 1-2 sentence overview for cards and search results"
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700">Full Lesson Body *</label>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">Full Lesson Body *</label>
               <textarea
                 rows={7}
                 required
                 value={fullDescription}
                 onChange={(e) => setFullDescription(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700">Associated Learning Notes</label>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">
+                Associated Learning Notes
+              </label>
               <textarea
                 rows={3}
                 value={learningNotes}
                 onChange={(e) => setLearningNotes(e.target.value)}
                 placeholder="Key takeaways, assignments, or study prompts..."
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
               />
             </div>
           </Card>
 
-          {/* Drive Media Attachment Picker */}
-          <Card className="p-6 space-y-4">
-            <h2 className="text-base font-bold text-slate-900">Attach Google Drive Media</h2>
+          <Card className="space-y-4 p-6">
+            <h2 className="font-display text-base font-bold text-[#F8F7FB]">
+              Attach Google Drive Media
+            </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-slate-700">Primary Lesson Video</label>
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">
+                  Primary Lesson Video
+                </label>
                 <select
                   value={primaryVideoMediaId}
                   onChange={(e) => setPrimaryVideoMediaId(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
                 >
                   <option value="">None</option>
                   {media
@@ -261,11 +272,13 @@ export function NodeEditorPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">Featured Thumbnail Image</label>
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">
+                  Featured Thumbnail Image
+                </label>
                 <select
                   value={featuredImageMediaId}
                   onChange={(e) => setFeaturedImageMediaId(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
                 >
                   <option value="">None</option>
                   {media
@@ -280,16 +293,16 @@ export function NodeEditorPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-2">
+              <label className="mb-2 block text-xs font-medium text-[#F1EEF8]/80">
                 Attached Documents, Slides, Audio &amp; Extra Images ({associatedMediaIds.length} selected)
               </label>
-              <div className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+              <div className="max-h-48 divide-y divide-white/10 overflow-y-auto rounded-xl border border-white/10">
                 {media
                   .filter((m) => m.status === 'available')
                   .map((m) => (
                     <label
                       key={m.id}
-                      className="flex cursor-pointer items-center justify-between px-3 py-2 text-xs hover:bg-slate-50"
+                      className="flex cursor-pointer items-center justify-between px-3 py-2 text-xs hover:bg-white/[0.04]"
                     >
                       <span className="flex items-center gap-2 truncate">
                         <input
@@ -297,7 +310,7 @@ export function NodeEditorPage() {
                           checked={associatedMediaIds.includes(m.id)}
                           onChange={() => toggleMediaAttachment(m.id)}
                         />
-                        <span className="font-medium text-slate-900">{m.fileName}</span>
+                        <span className="font-medium text-[#F8F7FB]">{m.fileName}</span>
                       </span>
                       <Badge variant="neutral">{m.mediaType}</Badge>
                     </label>
@@ -306,16 +319,20 @@ export function NodeEditorPage() {
             </div>
           </Card>
 
-          {/* External References */}
-          <Card className="p-6 space-y-3">
+          <Card className="space-y-3 p-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900">External Reference Links</h2>
+              <h2 className="font-display text-base font-bold text-[#F8F7FB]">
+                External Reference Links
+              </h2>
               <Button size="sm" variant="outline" onClick={addExternalRef}>
                 <Plus className="h-3.5 w-3.5" /> Add Link
               </Button>
             </div>
             {externalReferences.map((ref, idx) => (
-              <div key={ref.id} className="grid gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-12">
+              <div
+                key={ref.id}
+                className="grid gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:grid-cols-12"
+              >
                 <input
                   type="text"
                   value={ref.title}
@@ -325,7 +342,7 @@ export function NodeEditorPage() {
                     setExternalReferences(next);
                   }}
                   placeholder="Reference Title"
-                  className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs sm:col-span-4"
+                  className="gz-input rounded-lg px-2.5 py-1.5 text-xs sm:col-span-4"
                 />
                 <input
                   type="url"
@@ -336,14 +353,14 @@ export function NodeEditorPage() {
                     setExternalReferences(next);
                   }}
                   placeholder="https://..."
-                  className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs sm:col-span-7"
+                  className="gz-input rounded-lg px-2.5 py-1.5 text-xs sm:col-span-7"
                 />
                 <button
                   type="button"
                   onClick={() =>
                     setExternalReferences((prev) => prev.filter((_, i) => i !== idx))
                   }
-                  className="flex items-center justify-center rounded-lg text-red-600 hover:bg-red-50 sm:col-span-1"
+                  className="flex items-center justify-center rounded-lg text-rose-400 hover:bg-rose-500/15 sm:col-span-1 cursor-pointer"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -352,17 +369,18 @@ export function NodeEditorPage() {
           </Card>
         </div>
 
-        {/* Metadata & Publishing Sidebar */}
         <div className="space-y-6 lg:col-span-4">
-          <Card className="p-5 space-y-4">
-            <h2 className="text-sm font-bold text-slate-900">Classification &amp; Publishing</h2>
+          <Card className="space-y-4 p-5">
+            <h2 className="font-display text-sm font-bold text-[#F8F7FB]">
+              Classification &amp; Publishing
+            </h2>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700">Content Type</label>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">Content Type</label>
               <select
                 value={contentType}
                 onChange={(e) => setContentType(e.target.value as NodeContentType)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
               >
                 <option value="topic">Topic</option>
                 <option value="lesson">Lesson</option>
@@ -379,11 +397,11 @@ export function NodeEditorPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700">Category</label>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">Category</label>
               <select
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
               >
                 <option value="general">General</option>
                 {categories.map((c) => (
@@ -395,11 +413,11 @@ export function NodeEditorPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700">Difficulty</label>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">Difficulty</label>
               <select
                 value={difficulty}
                 onChange={(e) => setDifficulty(e.target.value as DifficultyLevel)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
               >
                 <option value="beginner">Beginner</option>
                 <option value="intermediate">Intermediate</option>
@@ -408,32 +426,34 @@ export function NodeEditorPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700">Estimated Minutes</label>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">Estimated Minutes</label>
               <input
                 type="number"
                 min={1}
                 value={estimatedMinutes}
                 onChange={(e) => setEstimatedMinutes(Number(e.target.value))}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700">Tags (comma separated)</label>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">
+                Tags (comma separated)
+              </label>
               <input
                 type="text"
                 value={tagsInput}
                 onChange={(e) => setTagsInput(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700">Publication Status</label>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">Publication Status</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as PublicationStatus)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
               >
                 <option value="draft">Draft</option>
                 <option value="scheduled">Scheduled</option>
@@ -446,19 +466,19 @@ export function NodeEditorPage() {
 
             {status === 'scheduled' && (
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">
                   Scheduled Publish Time
                 </label>
                 <input
                   type="datetime-local"
                   value={scheduledPublishAt}
                   onChange={(e) => setScheduledPublishAt(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                  className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
                 />
               </div>
             )}
 
-            <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+            <label className="flex items-center gap-2 text-xs font-medium text-[#F1EEF8]/85">
               <input
                 type="checkbox"
                 checked={isFeatured}
@@ -468,17 +488,17 @@ export function NodeEditorPage() {
             </label>
           </Card>
 
-          <Card className="p-5 space-y-3">
-            <h2 className="text-sm font-bold text-slate-900">Sequence Connections</h2>
+          <Card className="space-y-3 p-5">
+            <h2 className="font-display text-sm font-bold text-[#F8F7FB]">Sequence Connections</h2>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Prerequisites</label>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">Prerequisites</label>
               <select
                 multiple
                 value={prerequisiteNodeIds}
                 onChange={(e) =>
                   setPrerequisiteNodeIds(Array.from(e.target.selectedOptions).map((o) => o.value))
                 }
-                className="mt-1 h-24 w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs"
+                className="gz-input mt-1 h-24 w-full rounded-xl px-2.5 py-1.5 text-xs"
               >
                 {nodes
                   .filter((n) => n.id !== nodeId)
@@ -491,14 +511,14 @@ export function NodeEditorPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700">Next Recommended</label>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">Next Recommended</label>
               <select
                 multiple
                 value={nextRecommendedNodeIds}
                 onChange={(e) =>
                   setNextRecommendedNodeIds(Array.from(e.target.selectedOptions).map((o) => o.value))
                 }
-                className="mt-1 h-24 w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs"
+                className="gz-input mt-1 h-24 w-full rounded-xl px-2.5 py-1.5 text-xs"
               >
                 {nodes
                   .filter((n) => n.id !== nodeId)
@@ -513,14 +533,16 @@ export function NodeEditorPage() {
 
           {revisions.length > 0 && (
             <Card className="p-5">
-              <h2 className="mb-2 text-sm font-bold text-slate-900">Modification History</h2>
-              <div className="space-y-2 max-h-48 overflow-y-auto text-xs">
+              <h2 className="mb-2 font-display text-sm font-bold text-[#F8F7FB]">
+                Modification History
+              </h2>
+              <div className="max-h-48 space-y-2 overflow-y-auto text-xs">
                 {revisions.map((r) => (
-                  <div key={r.id} className="rounded-lg bg-slate-50 p-2.5">
-                    <p className="font-semibold text-slate-800">
+                  <div key={r.id} className="rounded-lg border border-white/10 bg-white/[0.04] p-2.5">
+                    <p className="font-semibold text-[#F8F7FB]">
                       Rev {r.revision} — {r.summary}
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-[#F1EEF8]/55">
                       {r.editedByName} • {formatDateTime(r.createdAt)}
                     </p>
                   </div>
@@ -541,9 +563,11 @@ export function NodeEditorPage() {
             <Badge variant="primary">{contentType}</Badge>
             <Badge variant="neutral">{difficulty}</Badge>
           </div>
-          <h2 className="text-xl font-bold text-slate-900">{title || 'Untitled Node'}</h2>
-          <p className="text-sm text-slate-600">{shortDescription}</p>
-          <div className="whitespace-pre-line rounded-xl bg-slate-50 p-4 text-sm text-slate-800">
+          <h2 className="font-display text-xl font-bold text-[#F8F7FB]">
+            {title || 'Untitled Node'}
+          </h2>
+          <p className="text-sm text-[#F1EEF8]/75">{shortDescription}</p>
+          <div className="whitespace-pre-line rounded-xl border border-white/10 bg-white/[0.04] p-4 text-sm text-[#F8F7FB]/90">
             {fullDescription}
           </div>
         </div>

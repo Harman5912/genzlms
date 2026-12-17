@@ -18,6 +18,7 @@ import {
   SecureThumbnail,
   SecureVideoPlayer,
 } from '../../components/media/SecureMedia';
+import { ScrollReveal } from '../../components/effects/ScrollReveal';
 import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '../../components/ui/Primitives';
 
 export function MediaGalleryPage() {
@@ -78,12 +79,12 @@ export function MediaGalleryPage() {
         title="Media Gallery"
         description="Browse approved videos, presentations, documents, audio lessons, and visual assets synced privately from Google Drive."
         actions={
-          <div className="flex items-center rounded-xl border border-slate-200 bg-white p-1">
+          <div className="flex items-center rounded-xl border border-white/15 bg-[#080c1f]/80 p-1">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              className={`rounded-lg p-1.5 ${
-                viewMode === 'grid' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500'
+              className={`rounded-lg p-1.5 cursor-pointer ${
+                viewMode === 'grid' ? 'bg-[#1CB5FF]/20 text-[#1CB5FF]' : 'text-[#F1EEF8]/60 hover:text-white'
               }`}
               aria-label="Grid view"
             >
@@ -92,8 +93,8 @@ export function MediaGalleryPage() {
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`rounded-lg p-1.5 ${
-                viewMode === 'list' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500'
+              className={`rounded-lg p-1.5 cursor-pointer ${
+                viewMode === 'list' ? 'bg-[#1CB5FF]/20 text-[#1CB5FF]' : 'text-[#F1EEF8]/60 hover:text-white'
               }`}
               aria-label="List view"
             >
@@ -103,24 +104,23 @@ export function MediaGalleryPage() {
         }
       />
 
-      {/* Filters & Folder Navigation */}
-      <Card className="p-4 space-y-3">
+      <Card className="space-y-3 p-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="relative lg:col-span-2">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A98BFF]" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search files, descriptions, tags..."
-              className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-xs"
+              className="gz-input w-full rounded-xl py-2 pl-9 pr-3 text-xs"
             />
           </div>
 
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+            className="gz-input rounded-xl px-3 py-2 text-xs"
           >
             <option value="all">All File Types</option>
             <option value="video">Videos</option>
@@ -135,7 +135,7 @@ export function MediaGalleryPage() {
           <select
             value={folderFilter}
             onChange={(e) => setFolderFilter(e.target.value)}
-            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+            className="gz-input rounded-xl px-3 py-2 text-xs"
           >
             <option value="all">All Drive Folders</option>
             {folderPaths.map((fp) => (
@@ -148,7 +148,7 @@ export function MediaGalleryPage() {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'modified' | 'created' | 'name')}
-            className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+            className="gz-input rounded-xl px-3 py-2 text-xs"
           >
             <option value="modified">Sort: Last Modified</option>
             <option value="created">Sort: Upload Date</option>
@@ -161,10 +161,10 @@ export function MediaGalleryPage() {
             <button
               type="button"
               onClick={() => setCategoryFilter('all')}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${
+              className={`rounded-full px-3 py-1 text-xs font-medium cursor-pointer transition ${
                 categoryFilter === 'all'
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'gz-cyan-cta'
+                  : 'border border-white/15 bg-white/[0.05] text-[#F1EEF8]/75 hover:bg-white/[0.1]'
               }`}
             >
               All Categories
@@ -174,10 +174,10 @@ export function MediaGalleryPage() {
                 key={c.id}
                 type="button"
                 onClick={() => setCategoryFilter(c.id)}
-                className={`rounded-full px-3 py-1 text-xs font-medium ${
+                className={`rounded-full px-3 py-1 text-xs font-medium cursor-pointer transition ${
                   categoryFilter === c.id
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-[#7B42F6] text-white shadow-[0_0_16px_rgba(123,66,246,0.5)]'
+                    : 'border border-white/15 bg-white/[0.05] text-[#F1EEF8]/75 hover:bg-white/[0.1]'
                 }`}
               >
                 {c.name}
@@ -190,7 +190,7 @@ export function MediaGalleryPage() {
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="h-56 animate-pulse rounded-2xl bg-slate-200" />
+            <div key={i} className="gz-glow-card h-56 animate-pulse rounded-2xl" />
           ))}
         </div>
       ) : visibleItems.length === 0 ? (
@@ -200,62 +200,68 @@ export function MediaGalleryPage() {
           description="Connect Google Drive and sync or upload media through the Admin Panel to populate the gallery."
         />
       ) : viewMode === 'grid' ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleItems.map((item) => (
-            <div
-              key={item.id}
-              onClick={() => setSelectedMedia(item)}
-              className="cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-indigo-300 hover:shadow-md"
-            >
-              <SecureThumbnail media={item} className="h-40 w-full object-cover" />
-              <div className="p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <Badge variant="primary">{item.mediaType}</Badge>
-                  <span className="font-mono text-[11px] text-slate-500">
-                    {formatBytes(item.sizeBytes)}
-                  </span>
+        <ScrollReveal initialVisible>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleItems.map((item) => (
+              <div
+                key={item.id}
+                onClick={() => setSelectedMedia(item)}
+                className="gz-glow-card gz-collage-tile gz-anim-lift gz-anim-sweep cursor-pointer overflow-hidden rounded-2xl"
+              >
+                <SecureThumbnail media={item} className="h-40 w-full object-cover" />
+                <div className="p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="primary">{item.mediaType}</Badge>
+                    <span className="font-mono text-[11px] text-[#1CB5FF]">
+                      {formatBytes(item.sizeBytes)}
+                    </span>
+                  </div>
+                  <h3 className="mt-2 truncate font-display text-sm font-bold text-[#F8F7FB]">
+                    {item.fileName}
+                  </h3>
+                  <p className="mt-1 flex items-center gap-1 truncate font-mono text-[11px] text-[#F1EEF8]/55">
+                    <Folder className="h-3 w-3 shrink-0 text-[#A98BFF]" /> {item.folderPath}
+                  </p>
+                  {item.description && (
+                    <p className="mt-1.5 line-clamp-2 text-xs text-[#F1EEF8]/70">{item.description}</p>
+                  )}
                 </div>
-                <h3 className="mt-2 truncate text-sm font-bold text-slate-900">{item.fileName}</h3>
-                <p className="mt-1 flex items-center gap-1 truncate font-mono text-[11px] text-slate-500">
-                  <Folder className="h-3 w-3 shrink-0" /> {item.folderPath}
-                </p>
-                {item.description && (
-                  <p className="mt-1.5 line-clamp-2 text-xs text-slate-600">{item.description}</p>
-                )}
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </ScrollReveal>
       ) : (
         <Card className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+            <thead className="border-b border-white/10 bg-white/[0.04] text-[#A98BFF]">
               <tr>
                 <th className="px-4 py-3 font-semibold">File Name</th>
                 <th className="px-4 py-3 font-semibold">Type</th>
                 <th className="px-4 py-3 font-semibold">Folder</th>
                 <th className="px-4 py-3 font-semibold">Size</th>
                 <th className="px-4 py-3 font-semibold">Modified</th>
-                <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                <th className="px-4 py-3 text-right font-semibold">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-white/10">
               {visibleItems.map((item) => (
-                <tr key={item.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium text-slate-900">
+                <tr key={item.id} className="hover:bg-white/[0.04]">
+                  <td className="px-4 py-3 font-medium text-[#F8F7FB]">
                     <button
                       type="button"
                       onClick={() => setSelectedMedia(item)}
-                      className="flex items-center gap-2 text-left hover:text-indigo-600"
+                      className="flex items-center gap-2 text-left hover:text-[#1CB5FF] cursor-pointer"
                     >
-                      <MediaTypeIcon type={item.mediaType} className="h-4 w-4 text-slate-500" />
+                      <MediaTypeIcon type={item.mediaType} className="h-4 w-4 text-[#A98BFF]" />
                       <span>{item.fileName}</span>
                     </button>
                   </td>
-                  <td className="px-4 py-3 capitalize">{item.mediaType}</td>
-                  <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{item.folderPath}</td>
-                  <td className="px-4 py-3 font-mono">{formatBytes(item.sizeBytes)}</td>
-                  <td className="px-4 py-3 text-slate-500">
+                  <td className="px-4 py-3 capitalize text-[#F1EEF8]/80">{item.mediaType}</td>
+                  <td className="px-4 py-3 font-mono text-[11px] text-[#F1EEF8]/55">
+                    {item.folderPath}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-[#1CB5FF]">{formatBytes(item.sizeBytes)}</td>
+                  <td className="px-4 py-3 text-[#F1EEF8]/60">
                     {formatDate(item.driveModifiedTime || item.updatedAt)}
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -278,7 +284,6 @@ export function MediaGalleryPage() {
         </div>
       )}
 
-      {/* Media Detail & Secure Preview Modal */}
       <Modal
         open={Boolean(selectedMedia)}
         onClose={() => setSelectedMedia(null)}
@@ -293,43 +298,43 @@ export function MediaGalleryPage() {
               <SecureDocumentViewer media={selectedMedia} />
             )}
 
-            <div className="grid gap-3 rounded-xl bg-slate-50 p-4 text-xs sm:grid-cols-2">
+            <div className="grid gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-4 text-xs sm:grid-cols-2">
               <div>
-                <span className="text-slate-500">Folder Path:</span>{' '}
-                <span className="font-mono font-medium text-slate-900">{selectedMedia.folderPath}</span>
+                <span className="text-[#F1EEF8]/55">Folder Path:</span>{' '}
+                <span className="font-mono font-medium text-[#F8F7FB]">{selectedMedia.folderPath}</span>
               </div>
               <div>
-                <span className="text-slate-500">Size:</span>{' '}
-                <span className="font-mono font-medium text-slate-900">
+                <span className="text-[#F1EEF8]/55">Size:</span>{' '}
+                <span className="font-mono font-medium text-[#1CB5FF]">
                   {formatBytes(selectedMedia.sizeBytes)}
                 </span>
               </div>
               <div>
-                <span className="text-slate-500">Uploaded:</span>{' '}
-                <span className="font-medium text-slate-900">{formatDate(selectedMedia.createdAt)}</span>
+                <span className="text-[#F1EEF8]/55">Uploaded:</span>{' '}
+                <span className="font-medium text-[#F8F7FB]">{formatDate(selectedMedia.createdAt)}</span>
               </div>
               <div>
-                <span className="text-slate-500">Uploaded By:</span>{' '}
-                <span className="font-medium text-slate-900">
+                <span className="text-[#F1EEF8]/55">Uploaded By:</span>{' '}
+                <span className="font-medium text-[#F8F7FB]">
                   {selectedMedia.uploadedByName || 'Drive Sync'}
                 </span>
               </div>
               {selectedMedia.description && (
                 <div className="sm:col-span-2">
-                  <span className="text-slate-500">Description:</span>{' '}
-                  <p className="mt-1 text-slate-800">{selectedMedia.description}</p>
+                  <span className="text-[#F1EEF8]/55">Description:</span>{' '}
+                  <p className="mt-1 text-[#F8F7FB]/85">{selectedMedia.description}</p>
                 </div>
               )}
               {selectedMedia.associatedNodeIds.length > 0 && (
                 <div className="sm:col-span-2">
-                  <span className="text-slate-500">Associated Learning Topics:</span>
+                  <span className="text-[#F1EEF8]/55">Associated Learning Topics:</span>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {selectedMedia.associatedNodeIds.map((nid) => (
                       <Link
                         key={nid}
                         to={`/node/${nid}`}
                         onClick={() => setSelectedMedia(null)}
-                        className="rounded-lg bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700 hover:bg-indigo-100"
+                        className="rounded-lg border border-[#1CB5FF]/35 bg-[#1CB5FF]/15 px-2.5 py-1 font-medium text-[#1CB5FF] hover:bg-[#1CB5FF]/25"
                       >
                         {nodeMap.get(nid)?.title || nid}
                       </Link>

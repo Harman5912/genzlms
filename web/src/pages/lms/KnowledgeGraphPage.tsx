@@ -16,11 +16,11 @@ export function KnowledgeGraphPage() {
       <PageHeader
         eyebrow="Interconnected Ecosystem"
         title="Knowledge Graph"
-        description="Explore how topics, prerequisites, and practical lessons connect across Gen Z School. Click any node to inspect or jump directly into its lesson."
+        description="Explore how topics, prerequisites, and practical lessons connect across GenZSchool. Click any node to inspect or jump directly into its lesson."
       />
 
       {loading ? (
-        <div className="h-[520px] animate-pulse rounded-2xl bg-slate-200" />
+        <div className="gz-glow-card h-[520px] animate-pulse rounded-2xl" />
       ) : nodes.length === 0 ? (
         <EmptyState
           icon={<Network className="h-6 w-6" />}

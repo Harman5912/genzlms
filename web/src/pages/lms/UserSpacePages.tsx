@@ -15,6 +15,7 @@ import {
 import { db } from '../../lib/firebase';
 import { formatDate, formatDateTime, formatVideoTime } from '../../lib/format';
 import { toggleBookmark } from '../../lib/learnerActions';
+import { AnimatedStatValue } from '../../components/effects/AnimatedStatValue';
 import { Badge, Button, Card, EmptyState, PageHeader } from '../../components/ui/Primitives';
 
 export function MyLearningPage() {
@@ -35,53 +36,60 @@ export function MyLearningPage() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="p-5">
-          <p className="text-xs text-slate-500">Topics Started</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900">{progress.length}</p>
+          <p className="text-xs text-[#F1EEF8]/65">Topics Started</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#F8F7FB]">
+            <AnimatedStatValue value={progress.length} />
+          </p>
         </Card>
         <Card className="p-5">
-          <p className="text-xs text-slate-500">In Progress</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-indigo-600">{inProgress.length}</p>
+          <p className="text-xs text-[#F1EEF8]/65">In Progress</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1CB5FF]">
+            <AnimatedStatValue value={inProgress.length} />
+          </p>
         </Card>
         <Card className="p-5">
-          <p className="text-xs text-slate-500">Completed</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-emerald-600">{completed.length}</p>
+          <p className="text-xs text-[#F1EEF8]/65">Completed</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-emerald-300">
+            <AnimatedStatValue value={completed.length} />
+          </p>
         </Card>
       </div>
 
       {loading ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-slate-200" />
+        <div className="gz-glow-card h-40 animate-pulse rounded-2xl" />
       ) : progress.length === 0 ? (
         <EmptyState
           icon={<GraduationCap className="h-6 w-6" />}
           title="No learning activity recorded yet"
           description="Open any topic or video lesson to automatically track your learning progress."
           action={
-            <Link to="/explore" className="text-sm font-semibold text-indigo-600 hover:underline">
+            <Link to="/explore" className="text-sm font-semibold text-[#1CB5FF] hover:underline">
               Explore Topics →
             </Link>
           }
         />
       ) : (
-        <Card className="divide-y divide-slate-100">
+        <Card className="divide-y divide-white/10">
           {progress.map((p) => {
             const node = nodeMap.get(p.nodeId);
             return (
               <Link
                 key={p.id}
                 to={`/node/${p.nodeId}`}
-                className="flex flex-wrap items-center justify-between gap-4 p-4 hover:bg-slate-50"
+                className="flex flex-wrap items-center justify-between gap-4 p-4 transition hover:bg-white/[0.04]"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-slate-900">
+                  <p className="truncate font-display text-sm font-bold text-[#F8F7FB]">
                     {node?.title || p.nodeId}
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-[#F1EEF8]/60">
                     Last accessed {formatDateTime(p.lastAccessedAt)}
-                    {p.videoPositionSeconds > 0 && ` • Video position ${formatVideoTime(p.videoPositionSeconds)}`}
+                    {p.videoPositionSeconds > 0 &&
+                      ` • Video position ${formatVideoTime(p.videoPositionSeconds)}`}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs font-semibold text-slate-700">
+                  <span className="font-mono text-xs font-semibold text-[#1CB5FF]">
                     {p.progressPercent}%
                   </span>
                   {p.completed ? (
@@ -129,12 +137,19 @@ export function BookmarksPage() {
               <Card key={b.id} className="flex flex-col justify-between p-5">
                 <div>
                   <Badge variant="primary">{b.resourceType}</Badge>
-                  <Link to={`/node/${b.resourceId}`} className="mt-2 block text-base font-bold text-slate-900 hover:text-indigo-700">
+                  <Link
+                    to={`/node/${b.resourceId}`}
+                    className="mt-2 block font-display text-base font-bold text-[#F8F7FB] hover:text-[#1CB5FF]"
+                  >
                     {node?.title || b.resourceId}
                   </Link>
-                  {node && <p className="mt-1 line-clamp-2 text-xs text-slate-600">{node.shortDescription}</p>}
+                  {node && (
+                    <p className="mt-1 line-clamp-2 text-xs text-[#F1EEF8]/70">
+                      {node.shortDescription}
+                    </p>
+                  )}
                 </div>
-                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
+                <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs text-[#F1EEF8]/55">
                   <span>Saved {formatDate(b.createdAt)}</span>
                   <button
                     type="button"
@@ -147,7 +162,7 @@ export function BookmarksPage() {
                         isCurrentlyBookmarked: true,
                       })
                     }
-                    className="font-medium text-red-600 hover:underline"
+                    className="font-medium text-rose-300 hover:underline cursor-pointer"
                   >
                     Remove
                   </button>
@@ -169,7 +184,7 @@ export function AnnouncementsPage() {
       <PageHeader
         eyebrow="Campus Updates"
         title="Announcements"
-        description="Important notices, curriculum releases, and community updates from Gen Z School."
+        description="Important notices, curriculum releases, and community updates from GenZSchool."
       />
 
       {announcements.length === 0 ? (
@@ -189,20 +204,20 @@ export function AnnouncementsPage() {
                       a.priority === 'urgent'
                         ? 'danger'
                         : a.priority === 'important'
-                        ? 'warning'
-                        : 'neutral'
+                          ? 'warning'
+                          : 'neutral'
                     }
                   >
                     {a.priority}
                   </Badge>
                   <Badge variant="primary">{a.audience}</Badge>
                 </div>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-[#F1EEF8]/55">
                   {formatDateTime(a.publishedAt || a.createdAt)}
                 </span>
               </div>
-              <h2 className="mt-3 text-lg font-bold text-slate-900">{a.title}</h2>
-              <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{a.body}</p>
+              <h2 className="mt-3 font-display text-lg font-bold text-[#F8F7FB]">{a.title}</h2>
+              <p className="mt-2 whitespace-pre-line text-sm text-[#F1EEF8]/80">{a.body}</p>
             </Card>
           ))}
         </div>
@@ -270,26 +285,26 @@ export function ProfilePage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="p-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-700">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#1CB5FF]/35 bg-[#1CB5FF]/15 text-[#1CB5FF]">
               <User className="h-6 w-6" />
             </div>
             <div>
-              <h2 className="font-bold text-slate-900">{profile.displayName}</h2>
-              <p className="text-xs text-slate-500">{profile.email}</p>
+              <h2 className="font-display font-bold text-[#F8F7FB]">{profile.displayName}</h2>
+              <p className="text-xs text-[#F1EEF8]/60">{profile.email}</p>
             </div>
           </div>
-          <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-xs">
+          <div className="mt-5 space-y-2 border-t border-white/10 pt-4 text-xs">
             <div className="flex justify-between">
-              <span className="text-slate-500">Assigned Role</span>
+              <span className="text-[#F1EEF8]/60">Assigned Role</span>
               <Badge variant="primary">{ROLE_LABELS[profile.role]}</Badge>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Account Status</span>
+              <span className="text-[#F1EEF8]/60">Account Status</span>
               <Badge variant="success">{profile.status}</Badge>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-500">Member Since</span>
-              <span className="font-medium text-slate-700">{formatDate(profile.createdAt)}</span>
+              <span className="text-[#F1EEF8]/60">Member Since</span>
+              <span className="font-medium text-[#F8F7FB]">{formatDate(profile.createdAt)}</span>
             </div>
           </div>
         </Card>
@@ -298,41 +313,41 @@ export function ProfilePage() {
           <form onSubmit={handleSave} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-slate-700">Display Name</label>
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">Display Name</label>
                 <input
                   type="text"
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                  className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">
                   Track / Department
                 </label>
                 <input
                   type="text"
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
-                  placeholder="e.g., AI Engineering Cohort"
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                  placeholder="e.g., AI TechPro Cohort"
+                  className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700">Bio</label>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">Bio</label>
               <textarea
                 rows={3}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700">
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">
                 Daily Learning Goal (minutes)
               </label>
               <input
@@ -341,13 +356,13 @@ export function ProfilePage() {
                 max={480}
                 value={dailyGoalMinutes}
                 onChange={(e) => setDailyGoalMinutes(Number(e.target.value))}
-                className="mt-1 w-32 rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                className="gz-input mt-1 w-32 rounded-xl px-3.5 py-2 text-sm"
               />
             </div>
 
             {categories.length > 0 && (
               <div>
-                <label className="block text-xs font-medium text-slate-700">
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">
                   Interested Topics
                 </label>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -358,10 +373,10 @@ export function ProfilePage() {
                         key={c.id}
                         type="button"
                         onClick={() => toggleInterest(c.id)}
-                        className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                        className={`rounded-full border px-3 py-1 text-xs font-medium transition cursor-pointer ${
                           active
-                            ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
-                            : 'border-slate-200 bg-white text-slate-600'
+                            ? 'border-[#1CB5FF] bg-[#1CB5FF]/20 text-[#1CB5FF]'
+                            : 'border-white/15 bg-white/[0.04] text-[#F1EEF8]/75 hover:bg-white/[0.08]'
                         }`}
                       >
                         {c.name}
@@ -373,7 +388,7 @@ export function ProfilePage() {
             )}
 
             <div className="pt-2">
-              <Button type="submit" loading={saving}>
+              <Button type="submit" variant="cyan" loading={saving}>
                 Save Preferences
               </Button>
             </div>

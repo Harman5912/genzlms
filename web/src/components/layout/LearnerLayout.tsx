@@ -21,6 +21,9 @@ import {
 import { ROLE_LABELS } from '@genz-lms/shared';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
+import { BrandLogo } from '../brand/BrandLogo';
+import { GlowingBackground } from '../effects/GlowingBackground';
+import { LmsFooter } from './LmsFooter';
 
 export function LearnerLayout() {
   const { profile, can, logout } = useAuth();
@@ -50,28 +53,16 @@ export function LearnerLayout() {
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-white">
-      <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
-        <div
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-display text-sm font-bold text-white shadow-sm"
-          style={{ backgroundColor: settings.branding.primaryColor || '#3B49DF' }}
-        >
-          {settings.branding.logoUrl ? (
-            <img
-              src={settings.branding.logoUrl}
-              alt={settings.branding.schoolName}
-              className="h-9 w-9 rounded-xl object-cover"
-            />
-          ) : (
-            settings.branding.schoolName.slice(0, 2).toUpperCase()
-          )}
-        </div>
-        <div className="min-w-0">
-          <p className="truncate font-display text-sm font-bold text-slate-900">
-            {settings.branding.schoolName}
-          </p>
-          <p className="truncate text-[11px] text-slate-500">Knowledge Platform</p>
-        </div>
+    <div className="flex h-full flex-col border-r border-[#7B42F6]/25 bg-[#060916]/90 backdrop-blur-2xl">
+      <div className="border-b border-white/10 px-4 py-4">
+        <BrandLogo
+          variant="lockup"
+          size="md"
+          showTagline
+          tagline="AI & Knowledge LMS"
+          schoolName={settings.branding.schoolName}
+          customLogoUrl={settings.branding.logoUrl}
+        />
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="LMS Navigation">
@@ -83,10 +74,10 @@ export function LearnerLayout() {
               to={item.to}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
                   isActive
-                    ? 'bg-indigo-50 text-indigo-700'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-gradient-to-r from-[#1CB5FF]/20 to-[#7B42F6]/25 text-[#1CB5FF] border border-[#1CB5FF]/40 shadow-[0_0_24px_-8px_rgba(28,181,255,0.55)]'
+                    : 'text-[#F1EEF8]/75 border border-transparent hover:bg-white/[0.06] hover:text-white'
                 }`
               }
             >
@@ -97,34 +88,34 @@ export function LearnerLayout() {
         })}
       </nav>
 
-      <div className="border-t border-slate-200 p-3 space-y-2">
+      <div className="space-y-2 border-t border-white/10 p-3">
         {can('admin:access') && (
           <NavLink
             to="/admin"
             onClick={() => setMobileOpen(false)}
-            className="flex items-center justify-between rounded-xl bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+            className="gz-glow-btn flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-bold text-white"
           >
             <span className="flex items-center gap-2">
-              <Settings2 className="h-4 w-4 text-indigo-300" />
+              <Settings2 className="h-4 w-4" />
               Admin Control Panel
             </span>
             <span>→</span>
           </NavLink>
         )}
 
-        <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2.5">
+        <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
           <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-slate-900">
+            <p className="truncate text-xs font-semibold text-[#F8F7FB]">
               {profile?.displayName}
             </p>
-            <p className="truncate text-[11px] text-slate-500">
+            <p className="truncate text-[11px] text-[#A98BFF]">
               {profile ? ROLE_LABELS[profile.role] : ''}
             </p>
           </div>
           <button
             onClick={logout}
             title="Sign out"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
+            className="rounded-lg p-1.5 text-[#F1EEF8]/60 hover:bg-rose-500/20 hover:text-rose-200 cursor-pointer transition-colors"
           >
             <LogOut className="h-4 w-4" />
           </button>
@@ -134,9 +125,11 @@ export function LearnerLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="relative flex min-h-screen bg-[#000000] text-[#F8F7FB]">
+      <GlowingBackground />
+
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-slate-200 lg:block">
+      <aside className="relative z-20 hidden w-64 shrink-0 lg:block">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
       </aside>
 
@@ -144,13 +137,13 @@ export function LearnerLayout() {
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/50"
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative z-10 w-72 max-w-[85vw] border-r border-slate-200 bg-white shadow-xl">
+          <div className="relative z-10 w-72 max-w-[85vw] shadow-2xl">
             <button
               onClick={() => setMobileOpen(false)}
-              className="absolute right-3 top-3 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+              className="absolute right-3 top-3 z-20 rounded-lg p-1.5 text-[#F1EEF8]/70 hover:bg-white/10 hover:text-white"
               aria-label="Close navigation"
             >
               <X className="h-5 w-5" />
@@ -161,38 +154,38 @@ export function LearnerLayout() {
       )}
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur-md sm:px-6">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 px-3 pt-2.5 sm:px-5">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-2xl border border-[#7B42F6]/30 bg-[#080c1f]/85 px-3.5 py-2.5 backdrop-blur-2xl shadow-[0_0_32px_-8px_rgba(123,66,246,0.45)] sm:px-5">
             <button
               onClick={() => setMobileOpen(true)}
-              className="rounded-xl border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 lg:hidden"
+              className="rounded-xl border border-white/15 bg-white/[0.06] p-2 text-white hover:bg-white/[0.12] lg:hidden"
               aria-label="Open navigation"
             >
               <Menu className="h-5 w-5" />
             </button>
 
             <form onSubmit={handleSearch} className="relative flex-1 max-w-xl">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A98BFF]" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search topics, videos, documents, courses, or tags..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                className="gz-input w-full rounded-xl py-2 pl-10 pr-4 text-sm"
               />
             </form>
 
             <div className="hidden items-center gap-2 sm:flex">
               <NavLink
                 to="/daily-learning"
-                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-[#F1EEF8]/85 hover:border-[#1CB5FF]/50 hover:text-white transition-colors"
               >
                 Today&apos;s Feed
               </NavLink>
               <NavLink
                 to="/knowledge-graph"
-                className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                className="gz-cyan-cta rounded-xl px-3.5 py-1.5 text-xs"
               >
                 Explore Graph
               </NavLink>
@@ -200,9 +193,11 @@ export function LearnerLayout() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 animate-gz-enter">
           <Outlet />
         </main>
+
+        <LmsFooter />
       </div>
     </div>
   );

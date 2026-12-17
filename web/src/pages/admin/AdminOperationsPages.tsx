@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import {
   AuditLog,
+  BackgroundAnimationType,
   Course,
   DriveIntegrationStatus,
   LearningNode,
@@ -20,7 +21,6 @@ import {
   SystemSettings,
   UploadJob,
 } from '@genz-lms/shared';
-import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { useToast } from '../../contexts/ToastContext';
 import {
@@ -35,8 +35,29 @@ import {
 import { apiRequest } from '../../lib/api';
 import { db } from '../../lib/firebase';
 import { formatBytes, formatDateTime } from '../../lib/format';
+import { BrandLogo } from '../../components/brand/BrandLogo';
+import { AnimatedStatValue } from '../../components/effects/AnimatedStatValue';
 import { KnowledgeGraphCanvas } from '../../components/knowledge/KnowledgeGraphCanvas';
 import { Badge, Button, Card, ConfirmDialog, Modal, PageHeader } from '../../components/ui/Primitives';
+
+const ANIMATION_OPTIONS: Array<{ value: BackgroundAnimationType; label: string }> = [
+  { value: 'dot-matrix', label: 'Interactive Dot Matrix (Default)' },
+  { value: 'constellation', label: 'Knowledge Constellation' },
+  { value: 'aurora-waves', label: 'Aurora Waves' },
+  { value: 'circuit-pulses', label: 'AI Circuit Pulses' },
+  { value: 'cyber-ripples', label: 'Cyber Ripples' },
+  { value: 'starfield', label: 'Warp Starfield' },
+  { value: 'floating-orbs', label: 'Floating Aurora Orbs' },
+  { value: 'dna-helix', label: 'DNA Helix' },
+  { value: 'solar-vortex', label: 'Solar Vortex' },
+  { value: 'hex-grid', label: 'Hex Grid' },
+  { value: 'neon-rain', label: 'Neon Rain' },
+  { value: 'plasma-lava', label: 'Plasma Lava' },
+  { value: 'laser-grid', label: 'Laser Horizon Grid' },
+  { value: 'shooting-meteors', label: 'Shooting Meteors' },
+  { value: 'audio-bars', label: 'Audio Spectrum Bars' },
+  { value: 'static-mesh', label: 'Static Aurora Mesh' },
+];
 
 // =============================================================================
 // 1. Admin Overview
@@ -63,13 +84,13 @@ export function AdminOverviewPage() {
           <>
             <Link
               to="/admin/nodes/new"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-primary px-4 py-2 text-xs font-semibold text-white"
+              className="gz-cyan-cta inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs"
             >
               <Plus className="h-4 w-4" /> New Learning Node
             </Link>
             <Link
               to="/admin/uploads"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#A98BFF]/35 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-[#F8F7FB] hover:bg-white/[0.12]"
             >
               Upload Media
             </Link>
@@ -79,32 +100,36 @@ export function AdminOverviewPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="p-5">
-          <p className="text-xs text-slate-500">Total Learning Nodes</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900">{nodes.length}</p>
-          <p className="mt-1 text-[11px] text-emerald-600">
+          <p className="text-xs text-[#F1EEF8]/65">Total Learning Nodes</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#F8F7FB]">
+            <AnimatedStatValue value={nodes.length} />
+          </p>
+          <p className="mt-1 text-[11px] text-emerald-300">
             {nodes.filter((n) => n.status === 'published').length} published
           </p>
         </Card>
         <Card className="p-5">
-          <p className="text-xs text-slate-500">Drive Media Assets</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900">
-            {media.filter((m) => m.status === 'available').length}
+          <p className="text-xs text-[#F1EEF8]/65">Drive Media Assets</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#1CB5FF]">
+            <AnimatedStatValue value={media.filter((m) => m.status === 'available').length} />
           </p>
-          <p className="mt-1 text-[11px] text-slate-500">Private authenticated delivery</p>
+          <p className="mt-1 text-[11px] text-[#F1EEF8]/60">Private authenticated delivery</p>
         </Card>
         <Card className="p-5">
-          <p className="text-xs text-slate-500">Courses</p>
-          <p className="mt-1 font-mono text-2xl font-bold text-slate-900">{courses.length}</p>
+          <p className="text-xs text-[#F1EEF8]/65">Courses</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-[#A98BFF]">
+            <AnimatedStatValue value={courses.length} />
+          </p>
         </Card>
         <Card className="p-5">
           <div className="flex items-center justify-between">
-            <p className="text-xs text-slate-500">Google Drive</p>
-            <HardDrive className="h-4 w-4 text-indigo-600" />
+            <p className="text-xs text-[#F1EEF8]/65">Google Drive</p>
+            <HardDrive className="h-4 w-4 text-[#1CB5FF]" />
           </div>
-          <p className="mt-1 text-sm font-bold text-slate-900">
+          <p className="mt-1 text-sm font-bold text-[#F8F7FB]">
             {driveStatus?.connected ? 'Connected' : 'Not Connected'}
           </p>
-          <Link to="/admin/drive" className="mt-1 inline-block text-[11px] font-medium text-indigo-600 hover:underline">
+          <Link to="/admin/drive" className="mt-1 inline-block text-[11px] font-medium text-[#1CB5FF] hover:underline">
             Configure Drive →
           </Link>
         </Card>
@@ -157,7 +182,7 @@ export function ContentManagementPage() {
         actions={
           <Link
             to="/admin/nodes/new"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-primary px-4 py-2 text-xs font-semibold text-white"
+            className="gz-cyan-cta inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs"
           >
             <Plus className="h-4 w-4" /> Create Node
           </Link>
@@ -170,8 +195,10 @@ export function ContentManagementPage() {
             key={st}
             type="button"
             onClick={() => setStatusFilter(st)}
-            className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${
-              statusFilter === st ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700'
+            className={`rounded-full px-3 py-1 text-xs font-medium capitalize cursor-pointer transition ${
+              statusFilter === st
+                ? 'gz-cyan-cta'
+                : 'border border-white/15 bg-white/[0.05] text-[#F1EEF8]/80 hover:bg-white/[0.1]'
             }`}
           >
             {st}
@@ -181,43 +208,43 @@ export function ContentManagementPage() {
 
       <Card className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+          <thead className="border-b border-white/10 bg-white/[0.04] text-[#A98BFF]">
             <tr>
               <th className="px-4 py-3 font-semibold">Title</th>
               <th className="px-4 py-3 font-semibold">Type</th>
               <th className="px-4 py-3 font-semibold">Status</th>
               <th className="px-4 py-3 font-semibold">Updated</th>
-              <th className="px-4 py-3 font-semibold text-right">Actions</th>
+              <th className="px-4 py-3 text-right font-semibold">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-white/10">
             {filtered.map((n) => (
-              <tr key={n.id} className="hover:bg-slate-50">
+              <tr key={n.id} className="hover:bg-white/[0.04]">
                 <td className="px-4 py-3">
-                  <Link to={`/admin/nodes/${n.id}`} className="font-semibold text-slate-900 hover:text-indigo-600">
+                  <Link to={`/admin/nodes/${n.id}`} className="font-semibold text-[#F8F7FB] hover:text-[#1CB5FF]">
                     {n.title}
                   </Link>
                 </td>
-                <td className="px-4 py-3 capitalize">{n.contentType}</td>
+                <td className="px-4 py-3 capitalize text-[#F1EEF8]/80">{n.contentType}</td>
                 <td className="px-4 py-3">
                   <Badge
                     variant={
                       n.status === 'published'
                         ? 'success'
                         : n.status === 'scheduled'
-                        ? 'warning'
-                        : 'neutral'
+                          ? 'warning'
+                          : 'neutral'
                     }
                   >
                     {n.status}
                   </Badge>
                 </td>
-                <td className="px-4 py-3 text-slate-500">{formatDateTime(n.updatedAt)}</td>
+                <td className="px-4 py-3 text-[#F1EEF8]/60">{formatDateTime(n.updatedAt)}</td>
                 <td className="px-4 py-3 text-right">
                   <div className="inline-flex items-center gap-1.5">
                     <Link
                       to={`/admin/nodes/${n.id}`}
-                      className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-indigo-600"
+                      className="rounded-lg p-1.5 text-[#F1EEF8]/60 hover:bg-white/[0.08] hover:text-[#1CB5FF]"
                       title="Edit"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
@@ -225,7 +252,7 @@ export function ContentManagementPage() {
                     <button
                       type="button"
                       onClick={() => handleDuplicate(n.id)}
-                      className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                      className="rounded-lg p-1.5 text-[#F1EEF8]/60 hover:bg-white/[0.08] hover:text-white cursor-pointer"
                       title="Duplicate"
                     >
                       <Copy className="h-3.5 w-3.5" />
@@ -242,7 +269,7 @@ export function ContentManagementPage() {
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(n)}
-                      className="rounded-lg p-1.5 text-red-500 hover:bg-red-50"
+                      className="rounded-lg p-1.5 text-rose-400 hover:bg-rose-500/15 cursor-pointer"
                       title="Delete"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -377,8 +404,8 @@ export function CoursesAndPathsManagerPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="p-6 space-y-4">
-          <h2 className="text-base font-bold text-slate-900">Create Course</h2>
+        <Card className="space-y-4 p-6">
+          <h2 className="font-display text-base font-bold text-[#F8F7FB]">Create Course</h2>
           <form onSubmit={createCourse} className="space-y-3">
             <input
               type="text"
@@ -386,7 +413,7 @@ export function CoursesAndPathsManagerPage() {
               value={courseTitle}
               onChange={(e) => setCourseTitle(e.target.value)}
               placeholder="Course title"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="gz-input w-full rounded-xl px-3 py-2 text-xs"
             />
             <textarea
               rows={2}
@@ -394,7 +421,7 @@ export function CoursesAndPathsManagerPage() {
               value={courseDesc}
               onChange={(e) => setCourseDesc(e.target.value)}
               placeholder="Course description"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="gz-input w-full rounded-xl px-3 py-2 text-xs"
             />
             <select
               multiple
@@ -402,7 +429,7 @@ export function CoursesAndPathsManagerPage() {
               onChange={(e) =>
                 setCourseNodes(Array.from(e.target.selectedOptions).map((o) => o.value))
               }
-              className="h-28 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="gz-input h-28 w-full rounded-xl px-3 py-2 text-xs"
             >
               {nodes.map((n) => (
                 <option key={n.id} value={n.id}>
@@ -410,17 +437,17 @@ export function CoursesAndPathsManagerPage() {
                 </option>
               ))}
             </select>
-            <Button type="submit" size="sm">Create &amp; Publish Course</Button>
+            <Button type="submit" variant="cyan" size="sm">Create &amp; Publish Course</Button>
           </form>
 
-          <div className="border-t border-slate-100 pt-3 space-y-2 text-xs">
+          <div className="space-y-2 border-t border-white/10 pt-3 text-xs">
             {courses.map((c: Course) => (
-              <div key={c.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2">
-                <span className="font-semibold text-slate-800">{c.title}</span>
+              <div key={c.id} className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2">
+                <span className="font-semibold text-[#F8F7FB]">{c.title}</span>
                 <button
                   type="button"
                   onClick={() => apiRequest(`/content/courses/${c.id}`, { method: 'DELETE' })}
-                  className="text-red-600 hover:underline"
+                  className="text-rose-400 hover:underline cursor-pointer"
                 >
                   Delete
                 </button>
@@ -429,8 +456,8 @@ export function CoursesAndPathsManagerPage() {
           </div>
         </Card>
 
-        <Card className="p-6 space-y-4">
-          <h2 className="text-base font-bold text-slate-900">Create Learning Path</h2>
+        <Card className="space-y-4 p-6">
+          <h2 className="font-display text-base font-bold text-[#F8F7FB]">Create Learning Path</h2>
           <form onSubmit={createPath} className="space-y-3">
             <input
               type="text"
@@ -438,7 +465,7 @@ export function CoursesAndPathsManagerPage() {
               value={pathTitle}
               onChange={(e) => setPathTitle(e.target.value)}
               placeholder="Learning path title"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="gz-input w-full rounded-xl px-3 py-2 text-xs"
             />
             <textarea
               rows={2}
@@ -446,7 +473,7 @@ export function CoursesAndPathsManagerPage() {
               value={pathDesc}
               onChange={(e) => setPathDesc(e.target.value)}
               placeholder="Learning path description"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="gz-input w-full rounded-xl px-3 py-2 text-xs"
             />
             <select
               multiple
@@ -454,7 +481,7 @@ export function CoursesAndPathsManagerPage() {
               onChange={(e) =>
                 setPathNodes(Array.from(e.target.selectedOptions).map((o) => o.value))
               }
-              className="h-28 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="gz-input h-28 w-full rounded-xl px-3 py-2 text-xs"
             >
               {nodes.map((n) => (
                 <option key={n.id} value={n.id}>
@@ -462,17 +489,17 @@ export function CoursesAndPathsManagerPage() {
                 </option>
               ))}
             </select>
-            <Button type="submit" size="sm">Create &amp; Publish Path</Button>
+            <Button type="submit" variant="cyan" size="sm">Create &amp; Publish Path</Button>
           </form>
 
-          <div className="border-t border-slate-100 pt-3 space-y-2 text-xs">
+          <div className="space-y-2 border-t border-white/10 pt-3 text-xs">
             {paths.map((p) => (
-              <div key={p.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2">
-                <span className="font-semibold text-slate-800">{p.title}</span>
+              <div key={p.id} className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2">
+                <span className="font-semibold text-[#F8F7FB]">{p.title}</span>
                 <button
                   type="button"
                   onClick={() => apiRequest(`/content/learning-paths/${p.id}`, { method: 'DELETE' })}
-                  className="text-red-600 hover:underline"
+                  className="text-rose-400 hover:underline cursor-pointer"
                 >
                   Delete
                 </button>
@@ -532,38 +559,38 @@ export function AdminMediaGalleryPage() {
 
       <Card className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+          <thead className="border-b border-white/10 bg-white/[0.04] text-[#A98BFF]">
             <tr>
               <th className="px-4 py-3 font-semibold">File Name</th>
               <th className="px-4 py-3 font-semibold">Drive ID</th>
               <th className="px-4 py-3 font-semibold">Folder</th>
               <th className="px-4 py-3 font-semibold">Status</th>
               <th className="px-4 py-3 font-semibold">Size</th>
-              <th className="px-4 py-3 font-semibold text-right">Actions</th>
+              <th className="px-4 py-3 text-right font-semibold">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-white/10">
             {media.map((m) => (
-              <tr key={m.id} className="hover:bg-slate-50">
-                <td className="px-4 py-3 font-semibold text-slate-900">{m.fileName}</td>
-                <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{m.driveFileId}</td>
-                <td className="px-4 py-3 font-mono text-[11px]">{m.folderPath}</td>
+              <tr key={m.id} className="hover:bg-white/[0.04]">
+                <td className="px-4 py-3 font-semibold text-[#F8F7FB]">{m.fileName}</td>
+                <td className="px-4 py-3 font-mono text-[11px] text-[#F1EEF8]/55">{m.driveFileId}</td>
+                <td className="px-4 py-3 font-mono text-[11px] text-[#F1EEF8]/70">{m.folderPath}</td>
                 <td className="px-4 py-3">
                   <Badge variant={m.status === 'available' ? 'success' : 'danger'}>{m.status}</Badge>
                 </td>
-                <td className="px-4 py-3 font-mono">{formatBytes(m.sizeBytes)}</td>
+                <td className="px-4 py-3 font-mono text-[#1CB5FF]">{formatBytes(m.sizeBytes)}</td>
                 <td className="px-4 py-3 text-right space-x-2">
                   <button
                     type="button"
                     onClick={() => openEdit(m)}
-                    className="text-indigo-600 hover:underline"
+                    className="text-[#1CB5FF] hover:underline cursor-pointer"
                   >
                     Edit Metadata
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(m)}
-                    className="text-red-600 hover:underline"
+                    className="text-rose-400 hover:underline cursor-pointer"
                   >
                     Delete
                   </button>
@@ -577,24 +604,24 @@ export function AdminMediaGalleryPage() {
       <Modal open={Boolean(editing)} onClose={() => setEditing(null)} title="Edit Media Metadata">
         <form onSubmit={saveMeta} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-700">Description</label>
+            <label className="block text-xs font-medium text-[#F1EEF8]/80">Description</label>
             <textarea
               rows={3}
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700">Tags (comma separated)</label>
+            <label className="block text-xs font-medium text-[#F1EEF8]/80">Tags (comma separated)</label>
             <input
               type="text"
               value={tagsText}
               onChange={(e) => setTagsText(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
-          <Button type="submit">Save Metadata</Button>
+          <Button type="submit" variant="cyan">Save Metadata</Button>
         </form>
       </Modal>
     </div>
@@ -630,7 +657,7 @@ export function CategoriesTagsPage() {
       />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6">
-          <h2 className="mb-3 text-base font-bold text-slate-900">Add Category</h2>
+          <h2 className="mb-3 font-display text-base font-bold text-[#F8F7FB]">Add Category</h2>
           <form onSubmit={handleAdd} className="space-y-3">
             <input
               type="text"
@@ -638,32 +665,32 @@ export function CategoriesTagsPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Category name (e.g., Artificial Intelligence)"
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+              className="gz-input w-full rounded-xl px-3.5 py-2 text-xs"
             />
             <input
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Short description"
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+              className="gz-input w-full rounded-xl px-3.5 py-2 text-xs"
             />
-            <Button type="submit" size="sm">Add Category</Button>
+            <Button type="submit" variant="cyan" size="sm">Add Category</Button>
           </form>
         </Card>
 
         <Card className="p-6">
-          <h2 className="mb-3 text-base font-bold text-slate-900">Existing Categories</h2>
-          <div className="divide-y divide-slate-100 text-xs">
+          <h2 className="mb-3 font-display text-base font-bold text-[#F8F7FB]">Existing Categories</h2>
+          <div className="divide-y divide-white/10 text-xs">
             {categories.map((c) => (
               <div key={c.id} className="flex items-center justify-between py-2.5">
                 <div>
-                  <p className="font-semibold text-slate-900">{c.name}</p>
-                  {c.description && <p className="text-slate-500">{c.description}</p>}
+                  <p className="font-semibold text-[#F8F7FB]">{c.name}</p>
+                  {c.description && <p className="text-[#F1EEF8]/60">{c.description}</p>}
                 </div>
                 <button
                   type="button"
                   onClick={() => apiRequest(`/content/categories/${c.id}`, { method: 'DELETE' })}
-                  className="text-red-600 hover:underline"
+                  className="text-rose-400 hover:underline cursor-pointer"
                 >
                   Delete
                 </button>
@@ -707,7 +734,7 @@ export function AnnouncementsManagerPage() {
       />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6">
-          <h2 className="mb-3 text-base font-bold text-slate-900">Publish Announcement</h2>
+          <h2 className="mb-3 font-display text-base font-bold text-[#F8F7FB]">Publish Announcement</h2>
           <form onSubmit={handleCreate} className="space-y-3">
             <input
               type="text"
@@ -715,7 +742,7 @@ export function AnnouncementsManagerPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Announcement headline"
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+              className="gz-input w-full rounded-xl px-3.5 py-2 text-xs"
             />
             <textarea
               rows={4}
@@ -723,19 +750,19 @@ export function AnnouncementsManagerPage() {
               value={body}
               onChange={(e) => setBody(e.target.value)}
               placeholder="Announcement details..."
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs"
+              className="gz-input w-full rounded-xl px-3.5 py-2 text-xs"
             />
             <div className="flex items-center gap-4">
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as 'normal' | 'important' | 'urgent')}
-                className="rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                className="gz-input rounded-xl px-3 py-2 text-xs"
               >
                 <option value="normal">Normal</option>
                 <option value="important">Important</option>
                 <option value="urgent">Urgent</option>
               </select>
-              <label className="flex items-center gap-2 text-xs">
+              <label className="flex items-center gap-2 text-xs text-[#F1EEF8]/85">
                 <input
                   type="checkbox"
                   checked={isFeatured}
@@ -744,25 +771,25 @@ export function AnnouncementsManagerPage() {
                 Featured on Daily Learning
               </label>
             </div>
-            <Button type="submit" size="sm">Publish Announcement</Button>
+            <Button type="submit" variant="cyan" size="sm">Publish Announcement</Button>
           </form>
         </Card>
 
-        <Card className="p-6 space-y-3">
-          <h2 className="text-base font-bold text-slate-900">Published Announcements</h2>
+        <Card className="space-y-3 p-6">
+          <h2 className="font-display text-base font-bold text-[#F8F7FB]">Published Announcements</h2>
           {announcements.map((a) => (
-            <div key={a.id} className="rounded-xl border border-slate-200 p-3 text-xs">
+            <div key={a.id} className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-900">{a.title}</span>
+                <span className="font-bold text-[#F8F7FB]">{a.title}</span>
                 <button
                   type="button"
                   onClick={() => apiRequest(`/content/announcements/${a.id}`, { method: 'DELETE' })}
-                  className="text-red-600 hover:underline"
+                  className="text-rose-400 hover:underline cursor-pointer"
                 >
                   Delete
                 </button>
               </div>
-              <p className="mt-1 text-slate-600">{a.body}</p>
+              <p className="mt-1 text-[#F1EEF8]/70">{a.body}</p>
             </div>
           ))}
         </Card>
@@ -806,7 +833,7 @@ export function ScheduledPublishingPage() {
         title="Scheduled Publishing"
         description="Scheduled content stays invisible to learners until its scheduled timestamp is reached on the server."
         actions={
-          <Button onClick={triggerNow} loading={running}>
+          <Button variant="cyan" onClick={triggerNow} loading={running}>
             <RefreshCw className="h-4 w-4" /> Run Publisher Check Now
           </Button>
         }
@@ -814,19 +841,19 @@ export function ScheduledPublishingPage() {
 
       <Card className="p-6">
         {scheduledNodes.length === 0 ? (
-          <div className="py-8 text-center text-xs text-slate-500">
-            <CalendarClock className="mx-auto mb-2 h-7 w-7 text-slate-400" />
+          <div className="py-8 text-center text-xs text-[#F1EEF8]/60">
+            <CalendarClock className="mx-auto mb-2 h-7 w-7 text-[#A98BFF]" />
             No learning nodes currently awaiting scheduled publication.
           </div>
         ) : (
-          <div className="divide-y divide-slate-100 text-xs">
+          <div className="divide-y divide-white/10 text-xs">
             {scheduledNodes.map((n) => (
               <div key={n.id} className="flex items-center justify-between py-3">
                 <div>
-                  <Link to={`/admin/nodes/${n.id}`} className="font-bold text-slate-900 hover:text-indigo-600">
+                  <Link to={`/admin/nodes/${n.id}`} className="font-bold text-[#F8F7FB] hover:text-[#1CB5FF]">
                     {n.title}
                   </Link>
-                  <p className="text-slate-500">
+                  <p className="text-[#F1EEF8]/60">
                     Scheduled for: {formatDateTime(n.scheduledPublishAt)}
                   </p>
                 </div>
@@ -872,49 +899,57 @@ export function LearningAnalyticsPage() {
       />
 
       {!data ? (
-        <div className="h-48 animate-pulse rounded-2xl bg-slate-200" />
+        <div className="gz-glow-card h-48 animate-pulse rounded-2xl" />
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card className="p-5">
-              <p className="text-xs text-slate-500">Registered Accounts</p>
-              <p className="mt-1 font-mono text-2xl font-bold">{data.totals.totalUsers}</p>
-              <p className="text-[11px] text-emerald-600">
+              <p className="text-xs text-[#F1EEF8]/65">Registered Accounts</p>
+              <p className="mt-1 font-mono text-2xl font-bold text-[#F8F7FB]">
+                <AnimatedStatValue value={data.totals.totalUsers} />
+              </p>
+              <p className="text-[11px] text-emerald-300">
                 {data.totals.activeUsers} active • {data.totals.newUsersLast7Days} new (7d)
               </p>
             </Card>
             <Card className="p-5">
-              <p className="text-xs text-slate-500">Published Learning Nodes</p>
-              <p className="mt-1 font-mono text-2xl font-bold">{data.totals.publishedNodes}</p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-[#F1EEF8]/65">Published Learning Nodes</p>
+              <p className="mt-1 font-mono text-2xl font-bold text-[#1CB5FF]">
+                <AnimatedStatValue value={data.totals.publishedNodes} />
+              </p>
+              <p className="text-[11px] text-[#F1EEF8]/60">
                 {data.totals.scheduledNodes} scheduled
               </p>
             </Card>
             <Card className="p-5">
-              <p className="text-xs text-slate-500">Indexed Drive Media</p>
-              <p className="mt-1 font-mono text-2xl font-bold">{data.totals.totalMedia}</p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-[#F1EEF8]/65">Indexed Drive Media</p>
+              <p className="mt-1 font-mono text-2xl font-bold text-[#A98BFF]">
+                <AnimatedStatValue value={data.totals.totalMedia} />
+              </p>
+              <p className="text-[11px] text-[#F1EEF8]/60">
                 {formatBytes(data.totals.totalMediaBytes)} total
               </p>
             </Card>
             <Card className="p-5">
-              <p className="text-xs text-slate-500">Completed Resources</p>
-              <p className="mt-1 font-mono text-2xl font-bold text-emerald-600">
-                {data.totals.completedResourcesCount}
+              <p className="text-xs text-[#F1EEF8]/65">Completed Resources</p>
+              <p className="mt-1 font-mono text-2xl font-bold text-emerald-300">
+                <AnimatedStatValue value={data.totals.completedResourcesCount} />
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-[#F1EEF8]/60">
                 across {data.totals.totalProgressRecords} learner sessions
               </p>
             </Card>
           </div>
 
           <Card className="p-6">
-            <h2 className="mb-3 text-base font-bold text-slate-900">Most Popular Learning Nodes</h2>
-            <div className="divide-y divide-slate-100 text-xs">
+            <h2 className="mb-3 font-display text-base font-bold text-[#F8F7FB]">
+              Most Popular Learning Nodes
+            </h2>
+            <div className="divide-y divide-white/10 text-xs">
               {data.popularNodes.map((n) => (
                 <div key={n.id} className="flex items-center justify-between py-2.5">
-                  <span className="font-semibold text-slate-900">{n.title}</span>
-                  <span className="font-mono text-slate-600">{n.viewCount} views</span>
+                  <span className="font-semibold text-[#F8F7FB]">{n.title}</span>
+                  <span className="font-mono text-[#1CB5FF]">{n.viewCount} views</span>
                 </div>
               ))}
             </div>
@@ -948,7 +983,7 @@ export function AuditLogsPage() {
       />
       <Card className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+          <thead className="border-b border-white/10 bg-white/[0.04] text-[#A98BFF]">
             <tr>
               <th className="px-4 py-3 font-semibold">Timestamp</th>
               <th className="px-4 py-3 font-semibold">Actor</th>
@@ -957,18 +992,18 @@ export function AuditLogsPage() {
               <th className="px-4 py-3 font-semibold">Target</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-white/10">
             {logs.map((l) => (
-              <tr key={l.id}>
-                <td className="px-4 py-3 font-mono text-[11px] text-slate-500">
+              <tr key={l.id} className="hover:bg-white/[0.04]">
+                <td className="px-4 py-3 font-mono text-[11px] text-[#F1EEF8]/55">
                   {formatDateTime(l.timestamp)}
                 </td>
-                <td className="px-4 py-3">{l.actorEmail || l.actorUid}</td>
+                <td className="px-4 py-3 text-[#F8F7FB]">{l.actorEmail || l.actorUid}</td>
                 <td className="px-4 py-3">
                   <Badge variant="neutral">{l.actorRole}</Badge>
                 </td>
-                <td className="px-4 py-3 font-mono font-semibold text-indigo-700">{l.action}</td>
-                <td className="px-4 py-3 font-mono text-[11px]">
+                <td className="px-4 py-3 font-mono font-semibold text-[#1CB5FF]">{l.action}</td>
+                <td className="px-4 py-3 font-mono text-[11px] text-[#F1EEF8]/70">
                   {l.targetType}:{l.targetId}
                 </td>
               </tr>
@@ -992,7 +1027,19 @@ export function SystemSettingsPage() {
   const [tagline, setTagline] = useState(settings.branding.tagline);
   const [primaryColor, setPrimaryColor] = useState(settings.branding.primaryColor);
   const [accentColor, setAccentColor] = useState(settings.branding.accentColor);
+  const [secondaryColor, setSecondaryColor] = useState(
+    settings.branding.secondaryColor || '#D938E8'
+  );
   const [logoUrl, setLogoUrl] = useState(settings.branding.logoUrl || '');
+  const [backgroundAnimation, setBackgroundAnimation] = useState<BackgroundAnimationType>(
+    settings.branding.backgroundAnimation || 'dot-matrix'
+  );
+  const [backgroundSpeed, setBackgroundSpeed] = useState<'slow' | 'normal' | 'fast'>(
+    settings.branding.backgroundSpeed || 'normal'
+  );
+  const [glowIntensity, setGlowIntensity] = useState<'subtle' | 'vibrant' | 'maximum'>(
+    settings.branding.glowIntensity || 'maximum'
+  );
   const [allowLearnerUploads, setAllowLearnerUploads] = useState(
     settings.uploadRestrictions.allowLearnerUploads
   );
@@ -1000,6 +1047,20 @@ export function SystemSettingsPage() {
     settings.dailyFeaturedNodeId || ''
   );
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setSchoolName(settings.branding.schoolName);
+    setTagline(settings.branding.tagline);
+    setPrimaryColor(settings.branding.primaryColor);
+    setAccentColor(settings.branding.accentColor);
+    setSecondaryColor(settings.branding.secondaryColor || '#D938E8');
+    setLogoUrl(settings.branding.logoUrl || '');
+    setBackgroundAnimation(settings.branding.backgroundAnimation || 'dot-matrix');
+    setBackgroundSpeed(settings.branding.backgroundSpeed || 'normal');
+    setGlowIntensity(settings.branding.glowIntensity || 'maximum');
+    setAllowLearnerUploads(settings.uploadRestrictions.allowLearnerUploads);
+    setDailyFeaturedNodeId(settings.dailyFeaturedNodeId || '');
+  }, [settings]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1013,7 +1074,11 @@ export function SystemSettingsPage() {
             tagline,
             primaryColor,
             accentColor,
+            secondaryColor,
             logoUrl: logoUrl || undefined,
+            backgroundAnimation,
+            backgroundSpeed,
+            glowIntensity,
           },
           uploadRestrictions: {
             ...settings.uploadRestrictions,
@@ -1038,91 +1103,199 @@ export function SystemSettingsPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Owner Configuration"
-        title="System Settings"
-        description="Customize branding, learner upload permissions, and daily featured content."
+        title="System Settings & Brand Studio"
+        description="Customize GenZSchool branding, logo mark, aurora color tokens, canvas background animations, and learner permissions."
       />
-      <Card className="max-w-2xl p-6">
-        <form onSubmit={handleSave} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium text-slate-700">School Name</label>
-              <input
-                type="text"
-                required
-                value={schoolName}
-                onChange={(e) => setSchoolName(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-              />
+      <div className="grid gap-6 lg:grid-cols-12">
+        <Card className="p-6 lg:col-span-7">
+          <form onSubmit={handleSave} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">School Name</label>
+                <input
+                  type="text"
+                  required
+                  value={schoolName}
+                  onChange={(e) => setSchoolName(e.target.value)}
+                  className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">Tagline</label>
+                <input
+                  type="text"
+                  value={tagline}
+                  onChange={(e) => setTagline(e.target.value)}
+                  className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700">Tagline</label>
-              <input
-                type="text"
-                value={tagline}
-                onChange={(e) => setTagline(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700">Primary Brand Color</label>
-              <input
-                type="color"
-                value={primaryColor}
-                onChange={(e) => setPrimaryColor(e.target.value)}
-                className="mt-1 h-10 w-24 rounded-lg border border-slate-300"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700">Accent Color</label>
-              <input
-                type="color"
-                value={accentColor}
-                onChange={(e) => setAccentColor(e.target.value)}
-                className="mt-1 h-10 w-24 rounded-lg border border-slate-300"
-              />
-            </div>
-          </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-700">Logo Image URL (optional)</label>
-            <input
-              type="url"
-              value={logoUrl}
-              onChange={(e) => setLogoUrl(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
-            />
-          </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">Signal Cyan</label>
+                <input
+                  type="color"
+                  value={primaryColor}
+                  onChange={(e) => setPrimaryColor(e.target.value)}
+                  className="mt-1 h-10 w-24 cursor-pointer rounded-lg border border-white/15 bg-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">Build Violet</label>
+                <input
+                  type="color"
+                  value={accentColor}
+                  onChange={(e) => setAccentColor(e.target.value)}
+                  className="mt-1 h-10 w-24 cursor-pointer rounded-lg border border-white/15 bg-transparent"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">Aurora Magenta</label>
+                <input
+                  type="color"
+                  value={secondaryColor}
+                  onChange={(e) => setSecondaryColor(e.target.value)}
+                  className="mt-1 h-10 w-24 cursor-pointer rounded-lg border border-white/15 bg-transparent"
+                />
+              </div>
+            </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-700">
-              Today&apos;s Featured Topic Override
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">
+                  Background Animation
+                </label>
+                <select
+                  value={backgroundAnimation}
+                  onChange={(e) =>
+                    setBackgroundAnimation(e.target.value as BackgroundAnimationType)
+                  }
+                  className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
+                >
+                  {ANIMATION_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">Speed</label>
+                <select
+                  value={backgroundSpeed}
+                  onChange={(e) =>
+                    setBackgroundSpeed(e.target.value as 'slow' | 'normal' | 'fast')
+                  }
+                  className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
+                >
+                  <option value="slow">Slow</option>
+                  <option value="normal">Normal</option>
+                  <option value="fast">Fast</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">Glow Intensity</label>
+                <select
+                  value={glowIntensity}
+                  onChange={(e) =>
+                    setGlowIntensity(e.target.value as 'subtle' | 'vibrant' | 'maximum')
+                  }
+                  className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
+                >
+                  <option value="subtle">Subtle</option>
+                  <option value="vibrant">Vibrant</option>
+                  <option value="maximum">Maximum</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">
+                Custom Logo Image URL (optional — defaults to GenZSchool logo)
+              </label>
+              <input
+                type="url"
+                value={logoUrl}
+                onChange={(e) => setLogoUrl(e.target.value)}
+                className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">
+                Today&apos;s Featured Topic Override
+              </label>
+              <select
+                value={dailyFeaturedNodeId}
+                onChange={(e) => setDailyFeaturedNodeId(e.target.value)}
+                className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
+              >
+                <option value="">Auto-select featured / latest published node</option>
+                {nodes.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <label className="flex items-center gap-2 text-xs font-medium text-[#F1EEF8]/85">
+              <input
+                type="checkbox"
+                checked={allowLearnerUploads}
+                onChange={(e) => setAllowLearnerUploads(e.target.checked)}
+              />
+              Allow Learners to upload assignments into designated Drive folder
             </label>
-            <select
-              value={dailyFeaturedNodeId}
-              onChange={(e) => setDailyFeaturedNodeId(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
-            >
-              <option value="">Auto-select featured / latest published node</option>
-              {nodes.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.title}
-                </option>
-              ))}
-            </select>
-          </div>
 
-          <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
-            <input
-              type="checkbox"
-              checked={allowLearnerUploads}
-              onChange={(e) => setAllowLearnerUploads(e.target.checked)}
+            <Button type="submit" variant="cyan" loading={saving}>
+              Save System Settings
+            </Button>
+          </form>
+        </Card>
+
+        {/* Live Brand Preview */}
+        <Card className="space-y-5 p-6 lg:col-span-5">
+          <h2 className="font-display text-base font-bold text-[#F8F7FB]">Live Brand Preview</h2>
+          <div className="rounded-2xl border border-white/10 bg-[#040610] p-5">
+            <BrandLogo
+              variant="lockup"
+              size="lg"
+              showTagline
+              tagline={tagline}
+              schoolName={schoolName}
+              customLogoUrl={logoUrl || undefined}
             />
-            Allow Learners to upload assignments into designated Drive folder
-          </label>
-
-          <Button type="submit" loading={saving}>Save System Settings</Button>
-        </form>
-      </Card>
+          </div>
+          <div className="grid grid-cols-3 gap-3 text-center text-[11px]">
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <img
+                src="/logo.jpeg"
+                alt="GenZSchool Icon Mark"
+                className="mx-auto h-10 w-10 rounded-xl object-cover drop-shadow-[0_0_12px_rgba(28,181,255,0.45)]"
+              />
+              <p className="mt-2 text-[#F1EEF8]/70">Icon Mark (logo.jpeg)</p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <img
+                src="/logo.png"
+                alt="GenZSchool Transparent Wordmark"
+                className="mx-auto h-10 w-auto object-contain drop-shadow-[0_0_12px_rgba(28,181,255,0.45)]"
+              />
+              <p className="mt-2 text-[#F1EEF8]/70">Wordmark (logo.png)</p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-[#05050B] p-3">
+              <img
+                src="/mainLogo.jpeg"
+                alt="GenZSchool Full Banner Logo"
+                className="mx-auto h-10 w-auto rounded-lg object-contain"
+              />
+              <p className="mt-2 text-[#F1EEF8]/70">Main Banner</p>
+            </div>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }

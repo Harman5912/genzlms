@@ -177,16 +177,19 @@ export function UploadManagerPage() {
       />
 
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Upload Config & Dropzone */}
-        <Card className="p-6 lg:col-span-5 space-y-4">
-          <h2 className="text-base font-bold text-slate-900">1. Configure Destination &amp; Metadata</h2>
+        <Card className="space-y-4 p-6 lg:col-span-5">
+          <h2 className="font-display text-base font-bold text-[#F8F7FB]">
+            1. Configure Destination &amp; Metadata
+          </h2>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Destination Drive Folder</label>
+            <label className="block text-xs font-medium text-[#F1EEF8]/80">
+              Destination Drive Folder
+            </label>
             <select
               value={selectedFolderId}
               onChange={(e) => setSelectedFolderId(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
             >
               {folderOptions.length === 0 ? (
                 <option value="">No Drive folders configured</option>
@@ -201,11 +204,11 @@ export function UploadManagerPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Category</label>
+            <label className="block text-xs font-medium text-[#F1EEF8]/80">Category</label>
             <select
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
             >
               <option value="">Optional category...</option>
               {categories.map((c) => (
@@ -217,29 +220,31 @@ export function UploadManagerPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Description</label>
+            <label className="block text-xs font-medium text-[#F1EEF8]/80">Description</label>
             <textarea
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Brief overview of this media resource..."
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Tags (comma separated)</label>
+            <label className="block text-xs font-medium text-[#F1EEF8]/80">
+              Tags (comma separated)
+            </label>
             <input
               type="text"
               value={tagsInput}
               onChange={(e) => setTagsInput(e.target.value)}
               placeholder="ai, lecture-1, fundamentals"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="gz-input mt-1 w-full rounded-xl px-3 py-2 text-xs"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-[#F1EEF8]/80">
               Associate with Learning Nodes
             </label>
             <select
@@ -248,7 +253,7 @@ export function UploadManagerPage() {
               onChange={(e) =>
                 setSelectedNodeIds(Array.from(e.target.selectedOptions).map((o) => o.value))
               }
-              className="mt-1 h-24 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+              className="gz-input mt-1 h-24 w-full rounded-xl px-3 py-2 text-xs"
             >
               {nodes.map((n) => (
                 <option key={n.id} value={n.id}>
@@ -265,13 +270,13 @@ export function UploadManagerPage() {
               enqueueFiles(e.dataTransfer.files);
             }}
             onClick={() => fileInputRef.current?.click()}
-            className="cursor-pointer rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-6 text-center transition hover:border-indigo-400"
+            className="cursor-pointer rounded-2xl border-2 border-dashed border-[#1CB5FF]/40 bg-[#1CB5FF]/[0.06] p-6 text-center transition hover:border-[#1CB5FF] hover:bg-[#1CB5FF]/[0.12]"
           >
-            <UploadCloud className="mx-auto h-8 w-8 text-indigo-600" />
-            <p className="mt-2 text-xs font-semibold text-slate-900">
+            <UploadCloud className="mx-auto h-8 w-8 text-[#1CB5FF]" />
+            <p className="mt-2 text-xs font-semibold text-[#F8F7FB]">
               Click or drag files here to queue
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
+            <p className="mt-0.5 text-[11px] text-[#F1EEF8]/60">
               Supports MP4, WebM, JPG, PNG, PDF, PPTX, DOCX, XLSX, MP3
             </p>
             <input
@@ -284,13 +289,15 @@ export function UploadManagerPage() {
           </div>
         </Card>
 
-        {/* Active Queue & Server Upload Jobs */}
         <div className="space-y-6 lg:col-span-7">
           <Card className="p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900">2. Active Upload Queue ({queue.length})</h2>
+              <h2 className="font-display text-base font-bold text-[#F8F7FB]">
+                2. Active Upload Queue ({queue.length})
+              </h2>
               <Button
                 size="sm"
+                variant="cyan"
                 onClick={startAllQueued}
                 disabled={!queue.some((q) => q.status === 'queued' || q.status === 'failed')}
               >
@@ -299,26 +306,31 @@ export function UploadManagerPage() {
             </div>
 
             {queue.length === 0 ? (
-              <p className="text-xs text-slate-500">Queue files on the left to begin resumable Drive uploads.</p>
+              <p className="text-xs text-[#F1EEF8]/55">
+                Queue files on the left to begin resumable Drive uploads.
+              </p>
             ) : (
               <div className="space-y-3">
                 {queue.map((q) => {
                   const pct =
                     q.file.size > 0 ? Math.round((q.progressBytes / q.file.size) * 100) : 0;
                   return (
-                    <div key={q.localId} className="rounded-xl border border-slate-200 p-3.5 text-xs">
+                    <div
+                      key={q.localId}
+                      className="rounded-xl border border-white/10 bg-white/[0.04] p-3.5 text-xs"
+                    >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-semibold text-slate-900">{q.file.name}</span>
+                        <span className="truncate font-semibold text-[#F8F7FB]">{q.file.name}</span>
                         <div className="flex items-center gap-2">
                           <Badge
                             variant={
                               q.status === 'completed'
                                 ? 'success'
                                 : q.status === 'failed'
-                                ? 'danger'
-                                : q.status === 'uploading'
-                                ? 'primary'
-                                : 'neutral'
+                                  ? 'danger'
+                                  : q.status === 'uploading'
+                                    ? 'primary'
+                                    : 'neutral'
                             }
                           >
                             {q.status}
@@ -327,7 +339,7 @@ export function UploadManagerPage() {
                             <button
                               type="button"
                               onClick={() => q.abortController?.abort()}
-                              className="text-red-600 hover:underline"
+                              className="text-rose-400 hover:underline cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -336,32 +348,32 @@ export function UploadManagerPage() {
                             <button
                               type="button"
                               onClick={() => runSingleUpload(q)}
-                              className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:underline"
+                              className="inline-flex items-center gap-1 font-medium text-[#1CB5FF] hover:underline cursor-pointer"
                             >
                               <RefreshCw className="h-3 w-3" /> Retry
                             </button>
                           )}
                         </div>
                       </div>
-                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
                         <div
                           className={`h-full rounded-full ${
                             q.status === 'failed'
-                              ? 'bg-red-500'
+                              ? 'bg-rose-500'
                               : q.status === 'completed'
-                              ? 'bg-emerald-500'
-                              : 'bg-indigo-600'
+                                ? 'bg-emerald-400'
+                                : 'bg-gradient-to-r from-[#1CB5FF] to-[#7B42F6]'
                           }`}
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <div className="mt-1 flex justify-between text-[11px] text-slate-500">
+                      <div className="mt-1 flex justify-between text-[11px] text-[#F1EEF8]/55">
                         <span>
                           {formatBytes(q.progressBytes)} / {formatBytes(q.file.size)}
                         </span>
-                        <span>{pct}%</span>
+                        <span className="font-mono text-[#1CB5FF]">{pct}%</span>
                       </div>
-                      {q.error && <p className="mt-1 text-[11px] text-red-600">{q.error}</p>}
+                      {q.error && <p className="mt-1 text-[11px] text-rose-300">{q.error}</p>}
                     </div>
                   );
                 })}
@@ -370,33 +382,35 @@ export function UploadManagerPage() {
           </Card>
 
           <Card className="p-6">
-            <h2 className="mb-3 text-base font-bold text-slate-900">Server Upload History</h2>
-            <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+            <h2 className="mb-3 font-display text-base font-bold text-[#F8F7FB]">
+              Server Upload History
+            </h2>
+            <div className="max-h-80 divide-y divide-white/10 overflow-y-auto">
               {serverJobs.slice(0, 25).map((job) => (
                 <div key={job.id} className="flex items-center justify-between gap-3 py-3 text-xs">
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-slate-900">{job.fileName}</p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="truncate font-semibold text-[#F8F7FB]">{job.fileName}</p>
+                    <p className="text-[11px] text-[#F1EEF8]/55">
                       {job.uploaderName} • {job.destinationFolderPath} • {formatBytes(job.sizeBytes)} •{' '}
                       {formatDateTime(job.createdAt)}
                     </p>
                     {job.errorMessage && (
-                      <p className="text-[11px] text-red-600">{job.errorMessage}</p>
+                      <p className="text-[11px] text-rose-300">{job.errorMessage}</p>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex shrink-0 items-center gap-2">
                     {job.status === 'available' ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                     ) : job.status === 'failed' ? (
-                      <XCircle className="h-4 w-4 text-red-600" />
+                      <XCircle className="h-4 w-4 text-rose-400" />
                     ) : null}
                     <Badge
                       variant={
                         job.status === 'available'
                           ? 'success'
                           : job.status === 'failed'
-                          ? 'danger'
-                          : 'primary'
+                            ? 'danger'
+                            : 'primary'
                       }
                     >
                       {job.status}

@@ -26,10 +26,10 @@ interface DriveFolderItem {
 function FolderTreePreview({ node, depth = 0 }: { node: DriveFolderNode; depth?: number }) {
   return (
     <div style={{ paddingLeft: `${depth * 14}px` }} className="py-1 text-xs">
-      <div className="flex items-center gap-1.5 text-slate-700">
-        <Folder className="h-3.5 w-3.5 text-amber-500" />
+      <div className="flex items-center gap-1.5 text-[#F8F7FB]/85">
+        <Folder className="h-3.5 w-3.5 text-amber-400" />
         <span className="font-medium">{node.name}</span>
-        <span className="font-mono text-[10px] text-slate-400">({node.id})</span>
+        <span className="font-mono text-[10px] text-[#F1EEF8]/45">({node.id})</span>
       </div>
       {node.children?.map((c) => (
         <FolderTreePreview key={c.id} node={c} depth={depth + 1} />
@@ -49,7 +49,6 @@ export function DriveIntegrationPage() {
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [disconnectOpen, setDisconnectOpen] = useState(false);
 
-  // Folder browser modal
   const [pickerOpen, setPickerOpen] = useState(false);
   const [browseParentId, setBrowseParentId] = useState('root');
   const [breadcrumbs, setBreadcrumbs] = useState<Array<{ id: string; name: string }>>([
@@ -298,23 +297,24 @@ export function DriveIntegrationPage() {
       <PageHeader
         eyebrow="Centralized Media Origin"
         title="Google Drive Integration"
-        description="Connect Gen Z School's private institutional Google Drive account, configure the designated LMS root folder, and synchronize media securely."
+        description="Connect GenZSchool's private institutional Google Drive account, configure the designated LMS root folder, and synchronize media securely."
       />
 
       {loading ? (
-        <div className="h-48 animate-pulse rounded-2xl bg-slate-200" />
+        <div className="gz-glow-card h-48 animate-pulse rounded-2xl" />
       ) : (
         <div className="grid gap-6 lg:grid-cols-12">
-          {/* Connection Status Card */}
-          <Card className="p-6 lg:col-span-7 space-y-5">
+          <Card className="space-y-5 p-6 lg:col-span-7">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#1CB5FF]/35 bg-[#1CB5FF]/15 text-[#1CB5FF]">
                   <HardDrive className="h-6 w-6" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-slate-900">Institutional Drive Connection</h2>
-                  <p className="text-xs text-slate-500">
+                  <h2 className="font-display text-base font-bold text-[#F8F7FB]">
+                    Institutional Drive Connection
+                  </h2>
+                  <p className="text-xs text-[#F1EEF8]/65">
                     OAuth 2.0 server-side offline integration • Tokens stored in Secret Manager
                   </p>
                 </div>
@@ -334,54 +334,51 @@ export function DriveIntegrationPage() {
             </div>
 
             {status?.lastError && (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800">
+              <div className="rounded-xl border border-rose-400/35 bg-rose-500/15 p-3.5 text-xs text-rose-200">
                 <strong>Integration Error:</strong> {status.lastError}
               </div>
             )}
 
-            <div className="grid gap-3 rounded-xl bg-slate-50 p-4 text-xs sm:grid-cols-2">
+            <div className="grid gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-4 text-xs sm:grid-cols-2">
               <div>
-                <span className="text-slate-500">Connected Google Account</span>
-                <p className="mt-0.5 font-semibold text-slate-900">
+                <span className="text-[#F1EEF8]/55">Connected Google Account</span>
+                <p className="mt-0.5 font-semibold text-[#F8F7FB]">
                   {status?.connectedEmail || 'Not connected'}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500">Designated Root Folder</span>
-                <p className="mt-0.5 font-semibold text-slate-900">
+                <span className="text-[#F1EEF8]/55">Designated Root Folder</span>
+                <p className="mt-0.5 font-semibold text-[#F8F7FB]">
                   {status?.rootFolderName || 'Not selected'}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500">Root Folder ID</span>
-                <p className="mt-0.5 font-mono text-[11px] text-slate-700">
+                <span className="text-[#F1EEF8]/55">Root Folder ID</span>
+                <p className="mt-0.5 font-mono text-[11px] text-[#1CB5FF]">
                   {status?.rootFolderId || '—'}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500">Last Synchronization</span>
-                <p className="mt-0.5 font-medium text-slate-800">
+                <span className="text-[#F1EEF8]/55">Last Synchronization</span>
+                <p className="mt-0.5 font-medium text-[#F8F7FB]">
                   {formatDateTime(status?.lastSyncAt)}
                 </p>
               </div>
             </div>
 
             {status?.lastSyncSummary && (
-              <div className="rounded-xl border border-slate-200 px-4 py-3 text-xs text-slate-600">
+              <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-[#F1EEF8]/75">
                 Last sync ({status.lastSyncStatus}): Discovered{' '}
-                <strong>{status.lastSyncSummary.discovered}</strong> files • Added{' '}
-                <strong>{status.lastSyncSummary.added}</strong> • Updated{' '}
-                <strong>{status.lastSyncSummary.updated}</strong> • Marked unavailable{' '}
-                <strong>{status.lastSyncSummary.markedUnavailable}</strong>
+                <strong className="text-white">{status.lastSyncSummary.discovered}</strong> files • Added{' '}
+                <strong className="text-emerald-300">{status.lastSyncSummary.added}</strong> • Updated{' '}
+                <strong className="text-[#1CB5FF]">{status.lastSyncSummary.updated}</strong> • Marked unavailable{' '}
+                <strong className="text-amber-300">{status.lastSyncSummary.markedUnavailable}</strong>
               </div>
             )}
 
             <div className="flex flex-wrap gap-2 pt-2">
               {isOwner && (
-                <Button
-                  onClick={handleConnectOAuth}
-                  loading={busyAction === 'oauth'}
-                >
+                <Button variant="cyan" onClick={handleConnectOAuth} loading={busyAction === 'oauth'}>
                   <Link2 className="h-4 w-4" />
                   {status?.connected ? 'Reauthorize Google Account' : 'Connect Institutional Google Account'}
                 </Button>
@@ -389,11 +386,7 @@ export function DriveIntegrationPage() {
 
               {status?.connected && (
                 <>
-                  <Button
-                    variant="outline"
-                    onClick={handleTestConnection}
-                    loading={busyAction === 'test'}
-                  >
+                  <Button variant="outline" onClick={handleTestConnection} loading={busyAction === 'test'}>
                     <ShieldCheck className="h-4 w-4" /> Test Connection
                   </Button>
                   <Button
@@ -413,10 +406,7 @@ export function DriveIntegrationPage() {
                     Full Reconciliation Scan
                   </Button>
                   {isOwner && (
-                    <Button
-                      variant="danger"
-                      onClick={() => setDisconnectOpen(true)}
-                    >
+                    <Button variant="danger" onClick={() => setDisconnectOpen(true)}>
                       <Unplug className="h-4 w-4" /> Disconnect
                     </Button>
                   )}
@@ -425,10 +415,9 @@ export function DriveIntegrationPage() {
             </div>
           </Card>
 
-          {/* Folder Configuration Card */}
-          <Card className="p-6 lg:col-span-5 space-y-4">
-            <h2 className="text-base font-bold text-slate-900">Folder Configuration</h2>
-            <p className="text-xs text-slate-600">
+          <Card className="space-y-4 p-6 lg:col-span-5">
+            <h2 className="font-display text-base font-bold text-[#F8F7FB]">Folder Configuration</h2>
+            <p className="text-xs text-[#F1EEF8]/70">
               Select one existing Google Drive folder as the official private LMS root folder. Files remain private and are streamed exclusively through authenticated backend endpoints.
             </p>
 
@@ -438,20 +427,16 @@ export function DriveIntegrationPage() {
                 type="checkbox"
                 checked={recursiveSync}
                 onChange={(e) => setRecursiveSync(e.target.checked)}
-                className="rounded border-slate-300"
+                className="rounded border-white/20"
               />
-              <label htmlFor="recursive-sync" className="text-xs font-medium text-slate-700">
+              <label htmlFor="recursive-sync" className="text-xs font-medium text-[#F1EEF8]/85">
                 Enable recursive subfolder discovery
               </label>
             </div>
 
             <div className="flex flex-wrap gap-2">
               {status?.connected && !status.rootFolderId && can('drive:configure_folders') && (
-                <Button
-                  size="sm"
-                  loading={busyAction === 'autosetup'}
-                  onClick={handleAutoSetup}
-                >
+                <Button size="sm" variant="cyan" loading={busyAction === 'autosetup'} onClick={handleAutoSetup}>
                   <FolderPlus className="h-4 w-4" /> Auto-Create &amp; Select LMS Folder
                 </Button>
               )}
@@ -481,17 +466,17 @@ export function DriveIntegrationPage() {
                   value={newSubfolderName}
                   onChange={(e) => setNewSubfolderName(e.target.value)}
                   placeholder="New custom subfolder name..."
-                  className="flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs"
+                  className="gz-input flex-1 rounded-xl px-3 py-1.5 text-xs"
                 />
-                <Button type="submit" size="sm" loading={busyAction === 'subfolder'}>
+                <Button type="submit" variant="cyan" size="sm" loading={busyAction === 'subfolder'}>
                   Create
                 </Button>
               </form>
             )}
 
             {folderTree && (
-              <div className="max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <p className="mb-1.5 font-mono text-[10px] uppercase text-slate-500">
+              <div className="max-h-64 overflow-y-auto rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                <p className="mb-1.5 font-mono text-[10px] uppercase text-[#A98BFF]">
                   Configured Folder Hierarchy
                 </p>
                 <FolderTreePreview node={folderTree} />
@@ -501,7 +486,6 @@ export function DriveIntegrationPage() {
         </div>
       )}
 
-      {/* Drive Folder Picker Modal */}
       <Modal
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
@@ -511,14 +495,14 @@ export function DriveIntegrationPage() {
           <div className="flex flex-wrap items-center gap-1 text-xs">
             {breadcrumbs.map((b, idx) => (
               <React.Fragment key={b.id}>
-                {idx > 0 && <span className="text-slate-400">/</span>}
+                {idx > 0 && <span className="text-[#F1EEF8]/40">/</span>}
                 <button
                   type="button"
                   onClick={() => {
                     setBreadcrumbs((prev) => prev.slice(0, idx + 1));
                     openFolderPicker(b.id);
                   }}
-                  className="font-medium text-indigo-600 hover:underline"
+                  className="font-medium text-[#1CB5FF] hover:underline cursor-pointer"
                 >
                   {b.name}
                 </button>
@@ -526,9 +510,9 @@ export function DriveIntegrationPage() {
             ))}
           </div>
 
-          <div className="max-h-60 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
+          <div className="max-h-60 divide-y divide-white/10 overflow-y-auto rounded-xl border border-white/10">
             {folders.length === 0 ? (
-              <p className="p-4 text-center text-xs text-slate-500">No subfolders here.</p>
+              <p className="p-4 text-center text-xs text-[#F1EEF8]/55">No subfolders here.</p>
             ) : (
               folders.map((f) => (
                 <div key={f.id} className="flex items-center justify-between px-4 py-2.5 text-xs">
@@ -538,9 +522,9 @@ export function DriveIntegrationPage() {
                       setBreadcrumbs((prev) => [...prev, { id: f.id, name: f.name }]);
                       openFolderPicker(f.id);
                     }}
-                    className="flex items-center gap-2 font-medium text-slate-800 hover:text-indigo-600"
+                    className="flex items-center gap-2 font-medium text-[#F8F7FB] hover:text-[#1CB5FF] cursor-pointer"
                   >
-                    <Folder className="h-4 w-4 text-amber-500" />
+                    <Folder className="h-4 w-4 text-amber-400" />
                     {f.name}
                   </button>
                   <Button
@@ -556,8 +540,8 @@ export function DriveIntegrationPage() {
             )}
           </div>
 
-          <div className="border-t border-slate-200 pt-3">
-            <label className="block text-xs font-medium text-slate-700">
+          <div className="border-t border-white/10 pt-3">
+            <label className="block text-xs font-medium text-[#F1EEF8]/80">
               Or paste a Google Drive Folder ID directly (including Shared Drive folders):
             </label>
             <div className="mt-1.5 flex gap-2">
@@ -566,12 +550,9 @@ export function DriveIntegrationPage() {
                 value={manualFolderId}
                 onChange={(e) => setManualFolderId(e.target.value)}
                 placeholder="e.g., 1AbCdEfGhIjKlMnOpQrStUvWxYz"
-                className="flex-1 rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs"
+                className="gz-input flex-1 rounded-xl px-3 py-2 font-mono text-xs"
               />
-              <Button
-                onClick={() => selectRootFolder(manualFolderId)}
-                loading={busyAction === 'root'}
-              >
+              <Button onClick={() => selectRootFolder(manualFolderId)} loading={busyAction === 'root'}>
                 Use Folder ID
               </Button>
             </div>

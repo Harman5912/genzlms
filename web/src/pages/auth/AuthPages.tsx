@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, Clock, Lock, MailCheck, ShieldX } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, Lock, MailCheck, ShieldX, Sparkles } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { useToast } from '../../contexts/ToastContext';
 import { isFirebaseConfigured } from '../../lib/firebase';
+import { BrandLogo } from '../../components/brand/BrandLogo';
+import { GlowingBackground } from '../../components/effects/GlowingBackground';
+import { ScrollReveal } from '../../components/effects/ScrollReveal';
 import { Button, Card } from '../../components/ui/Primitives';
 
 function GoogleLogo() {
@@ -27,6 +30,15 @@ function GoogleLogo() {
         d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
       />
     </svg>
+  );
+}
+
+function AuthShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="relative flex min-h-screen items-center justify-center bg-[#000000] px-4 py-10 text-[#F8F7FB]">
+      <GlowingBackground />
+      <div className="relative z-10 w-full max-w-md">{children}</div>
+    </div>
   );
 }
 
@@ -82,31 +94,35 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center">
-          <div
-            className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl font-display text-lg font-bold text-white shadow-md"
-            style={{ backgroundColor: settings.branding.primaryColor || '#3B49DF' }}
-          >
-            {settings.branding.schoolName.slice(0, 2).toUpperCase()}
+    <AuthShell>
+      <ScrollReveal initialVisible className="space-y-6">
+        <div className="flex flex-col items-center text-center">
+          <div className="gz-glow-pill mb-4 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-semibold tracking-wide text-[#1CB5FF]">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>AI for College &amp; Careers · Knowledge Ecosystem</span>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">{settings.branding.schoolName}</h1>
-          <p className="mt-1 text-sm text-slate-600">{settings.branding.tagline}</p>
+          <BrandLogo
+            variant="lockup"
+            size="lg"
+            showTagline
+            tagline={settings.branding.tagline}
+            schoolName={settings.branding.schoolName}
+            customLogoUrl={settings.branding.logoUrl}
+          />
         </div>
 
         {!isFirebaseConfigured && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+          <div className="rounded-xl border border-amber-400/35 bg-amber-500/15 p-4 text-xs text-amber-100">
             <strong>Configuration Required:</strong> Set your <code>VITE_FIREBASE_*</code> keys in{' '}
             <code>web/.env.local</code> (or Vercel Environment Variables), or run locally with{' '}
             <code>VITE_USE_FIREBASE_EMULATORS=true</code>.
           </div>
         )}
 
-        <Card className="p-6 sm:p-8">
-          <h2 className="text-lg font-semibold text-slate-900">Sign in to your account</h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Sign in with your Google account. Access is granted to invited or approved Gen Z School members.
+        <Card className="gz-beam-card p-6 sm:p-8">
+          <h1 className="font-display text-xl font-bold text-[#F8F7FB]">Sign in to your workspace</h1>
+          <p className="mt-1 text-xs text-[#F1EEF8]/70">
+            Continue with your Google account. Access is granted to invited or approved GenZSchool members.
           </p>
 
           <div className="mt-6">
@@ -114,7 +130,7 @@ export function LoginPage() {
               type="button"
               onClick={handleGoogleSignIn}
               disabled={googleLoading}
-              className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+              className="gz-shimmer-sweep flex w-full items-center justify-center gap-3 rounded-xl border border-[#1CB5FF]/40 bg-white/[0.08] px-4 py-3 text-sm font-semibold text-white shadow-[0_0_24px_-8px_rgba(28,181,255,0.45)] transition hover:border-[#1CB5FF]/75 hover:bg-white/[0.14] disabled:opacity-60 cursor-pointer"
             >
               <GoogleLogo />
               <span>{googleLoading ? 'Connecting to Google...' : 'Continue with Google'}</span>
@@ -125,30 +141,30 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => setShowEmailFallback((v) => !v)}
-              className="text-xs font-medium text-slate-500 hover:text-slate-800 hover:underline"
+              className="text-xs font-medium text-[#A98BFF] hover:text-[#1CB5FF] hover:underline cursor-pointer"
             >
               {showEmailFallback ? 'Hide email sign-in' : 'Use email & password instead'}
             </button>
           </div>
 
           {showEmailFallback && (
-            <form onSubmit={handleEmailSubmit} className="mt-4 space-y-3 border-t border-slate-200 pt-4">
+            <form onSubmit={handleEmailSubmit} className="mt-4 space-y-3 border-t border-white/10 pt-4">
               <div>
-                <label className="block text-xs font-medium text-slate-700">Email address</label>
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">Email address</label>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                  placeholder="you@genzschool.edu"
+                  className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
+                  placeholder="you@genzschool.in"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-medium text-slate-700">Password</label>
-                  <Link to="/reset-password" className="text-xs font-medium text-indigo-600 hover:underline">
+                  <label className="block text-xs font-medium text-[#F1EEF8]/80">Password</label>
+                  <Link to="/reset-password" className="text-xs font-medium text-[#1CB5FF] hover:underline">
                     Forgot password?
                   </Link>
                 </div>
@@ -157,31 +173,32 @@ export function LoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
                   placeholder="••••••••"
                 />
               </div>
 
-              <Button type="submit" loading={submitting} className="w-full py-2.5">
+              <Button type="submit" variant="cyan" loading={submitting} className="w-full py-2.5">
                 Sign in with Email
               </Button>
             </form>
           )}
 
-          <div className="mt-6 border-t border-slate-200 pt-4 text-center text-xs text-slate-600">
+          <div className="mt-6 border-t border-white/10 pt-4 text-center text-xs text-[#F1EEF8]/70">
             Have an invitation link or requesting access?{' '}
-            <Link to="/register" className="font-semibold text-indigo-600 hover:underline">
+            <Link to="/register" className="font-semibold text-[#1CB5FF] hover:underline">
               Register / Redeem Invitation
             </Link>
           </div>
         </Card>
-      </div>
-    </div>
+      </ScrollReveal>
+    </AuthShell>
   );
 }
 
 export function RegisterPage() {
   const { firebaseUser, signInWithGoogle, register } = useAuth();
+  const { settings } = useSettings();
   const { pushToast } = useToast();
   const [searchParams] = useSearchParams();
   const inviteToken = searchParams.get('invite') || '';
@@ -241,17 +258,28 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="w-full max-w-md">
+    <AuthShell>
+      <ScrollReveal initialVisible className="space-y-6">
+        <div className="flex justify-center">
+          <BrandLogo
+            variant="lockup"
+            size="lg"
+            showTagline
+            tagline={settings.branding.tagline}
+            schoolName={settings.branding.schoolName}
+            customLogoUrl={settings.branding.logoUrl}
+          />
+        </div>
+
         <Card className="p-6 sm:p-8">
-          <div className="mb-4 flex items-center gap-2 text-indigo-600">
-            <Lock className="h-5 w-5" />
+          <div className="mb-4 flex items-center gap-2 text-[#1CB5FF]">
+            <Lock className="h-4 w-4" />
             <span className="font-mono text-xs font-semibold uppercase tracking-wider">
               Invitation / Approval Registration
             </span>
           </div>
-          <h1 className="text-xl font-bold text-slate-900">Join Gen Z School</h1>
-          <p className="mt-1 text-xs text-slate-600">
+          <h1 className="font-display text-xl font-bold text-[#F8F7FB]">Join GenZSchool</h1>
+          <p className="mt-1 text-xs text-[#F1EEF8]/70">
             {invitedEmail
               ? `You were invited as ${invitedEmail}. Sign in with that Google account to activate your access immediately.`
               : 'Invited Google accounts activate automatically. Uninvited sign-ins wait for Administrator approval.'}
@@ -259,14 +287,14 @@ export function RegisterPage() {
 
           <div className="mt-5 space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700">
-                Invitation Token <span className="text-slate-400">(optional if invited by email)</span>
+              <label className="block text-xs font-medium text-[#F1EEF8]/80">
+                Invitation Token <span className="text-[#F1EEF8]/45">(optional if invited by email)</span>
               </label>
               <input
                 type="text"
                 value={tokenInput}
                 onChange={(e) => setTokenInput(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 font-mono text-xs focus:border-indigo-500 focus:outline-none"
+                className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 font-mono text-xs"
                 placeholder="Paste invitation token if provided"
               />
             </div>
@@ -275,7 +303,7 @@ export function RegisterPage() {
               type="button"
               onClick={handleGoogleRegister}
               disabled={googleLoading}
-              className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
+              className="gz-shimmer-sweep flex w-full items-center justify-center gap-3 rounded-xl border border-[#1CB5FF]/40 bg-white/[0.08] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:border-[#1CB5FF]/75 hover:bg-white/[0.14] disabled:opacity-60 cursor-pointer"
             >
               <GoogleLogo />
               <span>{googleLoading ? 'Connecting to Google...' : 'Continue with Google'}</span>
@@ -286,65 +314,65 @@ export function RegisterPage() {
             <button
               type="button"
               onClick={() => setShowEmailForm((v) => !v)}
-              className="text-xs font-medium text-slate-500 hover:text-slate-800 hover:underline"
+              className="text-xs font-medium text-[#A98BFF] hover:text-[#1CB5FF] hover:underline cursor-pointer"
             >
               {showEmailForm ? 'Hide email registration' : 'Register with email & password instead'}
             </button>
           </div>
 
           {showEmailForm && (
-            <form onSubmit={handleSubmit} className="mt-4 space-y-3 border-t border-slate-200 pt-4">
+            <form onSubmit={handleSubmit} className="mt-4 space-y-3 border-t border-white/10 pt-4">
               <div>
-                <label className="block text-xs font-medium text-slate-700">Full Name</label>
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">Full Name</label>
                 <input
                   type="text"
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                  className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
                   placeholder="Alex Morgan"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">Email address</label>
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">Email address</label>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
-                  placeholder="alex@genzschool.edu"
+                  className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
+                  placeholder="alex@genzschool.in"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700">Password (min 8 chars)</label>
+                <label className="block text-xs font-medium text-[#F1EEF8]/80">Password (min 8 chars)</label>
                 <input
                   type="password"
                   required
                   minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                  className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
                 />
               </div>
 
-              <Button type="submit" loading={submitting} className="w-full py-2.5">
+              <Button type="submit" variant="cyan" loading={submitting} className="w-full py-2.5">
                 Create Email Account
               </Button>
             </form>
           )}
 
-          <div className="mt-5 border-t border-slate-200 pt-4 text-center text-xs text-slate-600">
+          <div className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-[#F1EEF8]/70">
             Already have access?{' '}
-            <Link to="/login" className="font-semibold text-indigo-600 hover:underline">
+            <Link to="/login" className="font-semibold text-[#1CB5FF] hover:underline">
               Sign in
             </Link>
           </div>
         </Card>
-      </div>
-    </div>
+      </ScrollReveal>
+    </AuthShell>
   );
 }
 
@@ -374,41 +402,46 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <Card className="w-full max-w-md p-6 sm:p-8">
-        <h1 className="text-xl font-bold text-slate-900">Reset your password</h1>
-        <p className="mt-1 text-xs text-slate-600">
-          For Google Sign-In accounts, manage your password via your Google Account. For email/password accounts, enter your address below.
-        </p>
-
-        {sent ? (
-          <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-            <CheckCircle2 className="mb-2 h-5 w-5 text-emerald-600" />
-            If an account exists for <strong>{email}</strong>, a reset link has been sent.
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm"
-              placeholder="you@genzschool.edu"
-            />
-            <Button type="submit" loading={loading} className="w-full">
-              Send Reset Link
-            </Button>
-          </form>
-        )}
-
-        <div className="mt-5 text-center text-xs">
-          <Link to="/login" className="font-medium text-indigo-600 hover:underline">
-            Return to sign in
-          </Link>
+    <AuthShell>
+      <ScrollReveal initialVisible className="space-y-6">
+        <div className="flex justify-center">
+          <BrandLogo variant="lockup" size="md" />
         </div>
-      </Card>
-    </div>
+        <Card className="p-6 sm:p-8">
+          <h1 className="font-display text-xl font-bold text-[#F8F7FB]">Reset your password</h1>
+          <p className="mt-1 text-xs text-[#F1EEF8]/70">
+            For Google Sign-In accounts, manage your password via your Google Account. For email/password accounts, enter your address below.
+          </p>
+
+          {sent ? (
+            <div className="mt-5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 p-4 text-sm text-emerald-200">
+              <CheckCircle2 className="mb-2 h-5 w-5 text-emerald-400" />
+              If an account exists for <strong>{email}</strong>, a reset link has been sent.
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="gz-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                placeholder="you@genzschool.in"
+              />
+              <Button type="submit" variant="cyan" loading={loading} className="w-full">
+                Send Reset Link
+              </Button>
+            </form>
+          )}
+
+          <div className="mt-5 text-center text-xs">
+            <Link to="/login" className="font-medium text-[#1CB5FF] hover:underline">
+              Return to sign in
+            </Link>
+          </div>
+        </Card>
+      </ScrollReveal>
+    </AuthShell>
   );
 }
 
@@ -465,75 +498,80 @@ export function AccountGatePage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <Card className="w-full max-w-md p-8 text-center">
-        {authError ? (
-          <>
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600">
-              <AlertCircle className="h-6 w-6" />
-            </div>
-            <h1 className="text-xl font-bold text-slate-900">Sign-In Issue</h1>
-            <p className="mt-2 text-sm text-slate-600">{authError}</p>
-            <div className="mt-6 flex flex-col gap-2">
-              <Button onClick={handleRefresh} loading={busy}>
-                Retry Account Check
-              </Button>
-            </div>
-          </>
-        ) : isSuspended ? (
-          <>
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600">
-              <ShieldX className="h-6 w-6" />
-            </div>
-            <h1 className="text-xl font-bold text-slate-900">
-              Account {profile?.status === 'suspended' ? 'Suspended' : 'Deactivated'}
-            </h1>
-            <p className="mt-2 text-sm text-slate-600">
-              Your access to Gen Z School has been restricted by an administrator. Contact your school administrator for assistance.
-            </p>
-          </>
-        ) : needsVerification ? (
-          <>
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-              <MailCheck className="h-6 w-6" />
-            </div>
-            <h1 className="text-xl font-bold text-slate-900">Verify your email address</h1>
-            <p className="mt-2 text-sm text-slate-600">
-              We sent a verification link to <strong>{firebaseUser.email}</strong>. Click the link, then refresh your status below.
-            </p>
-            <div className="mt-6 flex flex-col gap-2">
-              <Button onClick={handleRefresh} loading={busy}>
-                I&apos;ve verified my email — Check status
-              </Button>
-              <Button variant="outline" onClick={handleResend} disabled={busy}>
-                Resend verification email
-              </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
-              <Clock className="h-6 w-6" />
-            </div>
-            <h1 className="text-xl font-bold text-slate-900">Pending Administrator Approval</h1>
-            <p className="mt-2 text-sm text-slate-600">
-              Your Google account <strong>{firebaseUser.email}</strong> is signed in and awaiting approval from an administrator.
-            </p>
-            <div className="mt-6 flex flex-col gap-2">
-              <Button onClick={handleRefresh} loading={busy}>
-                Check approval status
-              </Button>
-            </div>
-          </>
-        )}
+    <AuthShell>
+      <ScrollReveal initialVisible className="space-y-6">
+        <div className="flex justify-center">
+          <BrandLogo variant="lockup" size="md" />
+        </div>
+        <Card className="p-8 text-center">
+          {authError ? (
+            <>
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-400/35 bg-rose-500/15 text-rose-300">
+                <AlertCircle className="h-6 w-6" />
+              </div>
+              <h1 className="font-display text-xl font-bold text-[#F8F7FB]">Sign-In Issue</h1>
+              <p className="mt-2 text-sm text-[#F1EEF8]/75">{authError}</p>
+              <div className="mt-6 flex flex-col gap-2">
+                <Button onClick={handleRefresh} loading={busy}>
+                  Retry Account Check
+                </Button>
+              </div>
+            </>
+          ) : isSuspended ? (
+            <>
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-400/35 bg-rose-500/15 text-rose-300">
+                <ShieldX className="h-6 w-6" />
+              </div>
+              <h1 className="font-display text-xl font-bold text-[#F8F7FB]">
+                Account {profile?.status === 'suspended' ? 'Suspended' : 'Deactivated'}
+              </h1>
+              <p className="mt-2 text-sm text-[#F1EEF8]/75">
+                Your access to GenZSchool has been restricted by an administrator. Contact your administrator for assistance.
+              </p>
+            </>
+          ) : needsVerification ? (
+            <>
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#1CB5FF]/35 bg-[#1CB5FF]/15 text-[#1CB5FF]">
+                <MailCheck className="h-6 w-6" />
+              </div>
+              <h1 className="font-display text-xl font-bold text-[#F8F7FB]">Verify your email address</h1>
+              <p className="mt-2 text-sm text-[#F1EEF8]/75">
+                We sent a verification link to <strong className="text-white">{firebaseUser.email}</strong>. Click the link, then refresh your status below.
+              </p>
+              <div className="mt-6 flex flex-col gap-2">
+                <Button variant="cyan" onClick={handleRefresh} loading={busy}>
+                  I&apos;ve verified my email — Check status
+                </Button>
+                <Button variant="outline" onClick={handleResend} disabled={busy}>
+                  Resend verification email
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/35 bg-amber-500/15 text-amber-300">
+                <Clock className="h-6 w-6" />
+              </div>
+              <h1 className="font-display text-xl font-bold text-[#F8F7FB]">Pending Administrator Approval</h1>
+              <p className="mt-2 text-sm text-[#F1EEF8]/75">
+                Your Google account <strong className="text-white">{firebaseUser.email}</strong> is signed in and awaiting approval from an administrator.
+              </p>
+              <div className="mt-6 flex flex-col gap-2">
+                <Button variant="cyan" onClick={handleRefresh} loading={busy}>
+                  Check approval status
+                </Button>
+              </div>
+            </>
+          )}
 
-        <button
-          onClick={logout}
-          className="mt-6 text-xs font-medium text-slate-500 hover:text-slate-800 hover:underline"
-        >
-          Sign out and switch Google account
-        </button>
-      </Card>
-    </div>
+          <button
+            onClick={logout}
+            className="mt-6 text-xs font-medium text-[#A98BFF] hover:text-[#1CB5FF] hover:underline cursor-pointer"
+          >
+            Sign out and switch Google account
+          </button>
+        </Card>
+      </ScrollReveal>
+    </AuthShell>
   );
 }
