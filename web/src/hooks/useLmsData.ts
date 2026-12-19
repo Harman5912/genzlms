@@ -137,20 +137,24 @@ export function useMediaLibrary(includeAllForStaff = false) {
   const staffMode = includeAllForStaff && can('media:upload');
 
   useEffect(() => {
+    // Avoid composite index requirement by filtering/sorting in memory so media
+    // always displays even if Firestore composite indexes haven't been deployed yet.
     const q = staffMode
-      ? query(collection(db, 'media'), orderBy('updatedAt', 'desc'))
-      : query(
-          collection(db, 'media'),
-          where('status', '==', 'available'),
-          orderBy('updatedAt', 'desc')
-        );
+      ? query(collection(db, 'media'))
+      : query(collection(db, 'media'), where('status', '==', 'available'));
     const unsub = onSnapshot(
       q,
       (snap) => {
-        setMedia(snap.docs.map((d) => d.data() as MediaItem));
+        const items = snap.docs
+          .map((d) => d.data() as MediaItem)
+          .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+        setMedia(items);
         setLoading(false);
       },
-      () => setLoading(false)
+      (err) => {
+        console.error('Failed to load media library:', err);
+        setLoading(false);
+      }
     );
     return () => unsub();
   }, [staffMode]);
@@ -250,19 +254,21 @@ export function useCourseApplications(includeAllForStaff = false) {
       return;
     }
     const q = staffMode
-      ? query(collection(db, 'courseApplications'), orderBy('createdAt', 'desc'))
-      : query(
-          collection(db, 'courseApplications'),
-          where('uid', '==', profile.uid),
-          orderBy('createdAt', 'desc')
-        );
+      ? query(collection(db, 'courseApplications'))
+      : query(collection(db, 'courseApplications'), where('uid', '==', profile.uid));
     const unsub = onSnapshot(
       q,
       (snap) => {
-        setApplications(snap.docs.map((d) => d.data() as CourseApplication));
+        const list = snap.docs
+          .map((d) => d.data() as CourseApplication)
+          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        setApplications(list);
         setLoading(false);
       },
-      () => setLoading(false)
+      (err) => {
+        console.error('Failed to load course applications:', err);
+        setLoading(false);
+      }
     );
     return () => unsub();
   }, [profile?.uid, staffMode]);

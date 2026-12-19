@@ -81,8 +81,20 @@ export function MediaGalleryPage() {
     [folderFilter, folderTree?.name]
   );
 
-  const countItemsInFolder = (fp: string) =>
-    media.filter((m) => m.folderPath === fp || m.folderPath.startsWith(fp === '/' ? '/' : `${fp}/`)).length;
+  const normalizePath = (p?: string) => {
+    if (!p || p === '/') return '/';
+    const withSlash = p.startsWith('/') ? p : `/${p}`;
+    return withSlash.replace(/\/+$/, '') || '/';
+  };
+
+  const countItemsInFolder = (fp: string, folderId?: string) => {
+    const normFp = normalizePath(fp);
+    return media.filter((m) => {
+      if (folderId && m.driveFolderId === folderId) return true;
+      const mp = normalizePath(m.folderPath);
+      return mp === normFp || (normFp === '/' ? true : mp.startsWith(`${normFp}/`));
+    }).length;
+  };
 
   const handleSyncDrive = async () => {
     setSyncing(true);
@@ -109,10 +121,15 @@ export function MediaGalleryPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const normFilter = normalizePath(folderFilter);
     const list = media.filter((m) => {
       if (typeFilter !== 'all' && m.mediaType !== typeFilter) return false;
       if (categoryFilter !== 'all' && m.categoryId !== categoryFilter) return false;
-      if (!showAllFolders && !q && m.folderPath !== folderFilter) return false;
+      if (!showAllFolders && !q) {
+        const matchesId = Boolean(currentFolderNode?.id && m.driveFolderId === currentFolderNode.id);
+        const matchesPath = normalizePath(m.folderPath) === normFilter;
+        if (!matchesId && !matchesPath) return false;
+      }
       if (q) {
         const hay = `${m.fileName} ${m.description} ${m.folderPath} ${m.tags.join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -125,7 +142,7 @@ export function MediaGalleryPage() {
       if (sortBy === 'created') return b.createdAt.localeCompare(a.createdAt);
       return (b.driveModifiedTime || b.updatedAt).localeCompare(a.driveModifiedTime || a.updatedAt);
     });
-  }, [media, typeFilter, categoryFilter, folderFilter, showAllFolders, search, sortBy]);
+  }, [media, typeFilter, categoryFilter, folderFilter, currentFolderNode?.id, showAllFolders, search, sortBy]);
 
   const visibleItems = filtered.slice(0, pageSize);
 
@@ -305,7 +322,7 @@ export function MediaGalleryPage() {
           {visibleSubfolders.length > 0 && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {visibleSubfolders.map((sub) => {
-                const count = countItemsInFolder(sub.path);
+                const count = countItemsInFolder(sub.path, sub.id);
                 const subCount = sub.children?.length || 0;
                 return (
                   <button

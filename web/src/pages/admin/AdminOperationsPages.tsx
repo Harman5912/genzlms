@@ -786,12 +786,27 @@ export function AdminMediaGalleryPage() {
   const breadcrumbs = buildBreadcrumbsForPath(currentPath, folderTree?.name || 'LMS Root');
   const subfolders = currentFolderNode?.children || [];
 
+  const normalizePath = (p?: string) => {
+    if (!p || p === '/') return '/';
+    const withSlash = p.startsWith('/') ? p : `/${p}`;
+    return withSlash.replace(/\/+$/, '') || '/';
+  };
+
   const visibleMedia = showAllFlat
     ? media
-    : media.filter((m) => m.folderPath === currentPath);
+    : media.filter((m) => {
+        if (currentFolderNode?.id && m.driveFolderId === currentFolderNode.id) return true;
+        return normalizePath(m.folderPath) === normalizePath(currentPath);
+      });
 
-  const countInFolder = (fp: string) =>
-    media.filter((m) => m.folderPath === fp || m.folderPath.startsWith(fp === '/' ? '/' : `${fp}/`)).length;
+  const countInFolder = (fp: string, folderId?: string) => {
+    const normFp = normalizePath(fp);
+    return media.filter((m) => {
+      if (folderId && m.driveFolderId === folderId) return true;
+      const mp = normalizePath(m.folderPath);
+      return mp === normFp || (normFp === '/' ? true : mp.startsWith(`${normFp}/`));
+    }).length;
+  };
 
   const handleSync = async () => {
     setSyncing(true);
@@ -933,7 +948,7 @@ export function AdminMediaGalleryPage() {
                       <p className="truncate text-xs font-semibold text-[#F8F7FB]">{sub.name}</p>
                       <p className="text-[10px] text-[#F1EEF8]/50">
                         {(sub.children?.length || 0) > 0 ? `${sub.children?.length} folders • ` : ''}
-                        {countInFolder(sub.path)} files
+                        {countInFolder(sub.path, sub.id)} files
                       </p>
                     </div>
                   </button>
