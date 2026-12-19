@@ -27,23 +27,25 @@ import { LmsFooter } from './LmsFooter';
 
 export function LearnerLayout() {
   const { profile, can, logout } = useAuth();
-  const { settings } = useSettings();
+  const { settings, siteContent } = useSettings();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
+  const { navigation } = siteContent;
+
   const navItems = [
-    { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, show: true },
-    { to: '/daily-learning', label: 'Daily Learning', icon: Sparkles, show: true },
-    { to: '/explore', label: 'Explore Topics', icon: Compass, show: true },
-    { to: '/courses', label: 'Courses', icon: BookOpen, show: true },
-    { to: '/learning-paths', label: 'Learning Paths', icon: Route, show: true },
-    { to: '/knowledge-graph', label: 'Knowledge Graph', icon: Network, show: true },
-    { to: '/gallery', label: 'Media Gallery', icon: FolderKanban, show: can('lms:view_gallery') },
-    { to: '/my-learning', label: 'My Learning', icon: GraduationCap, show: true },
-    { to: '/bookmarks', label: 'Bookmarks', icon: Bookmark, show: can('lms:bookmark') },
-    { to: '/announcements', label: 'Announcements', icon: Bell, show: true },
-    { to: '/profile', label: 'Profile', icon: User, show: true },
+    { to: '/dashboard', label: navigation.labels.dashboard, icon: LayoutDashboard, show: true },
+    { to: '/daily-learning', label: navigation.labels.dailyLearning, icon: Sparkles, show: true },
+    { to: '/explore', label: navigation.labels.explore, icon: Compass, show: true },
+    { to: '/courses', label: navigation.labels.courses, icon: BookOpen, show: true },
+    { to: '/learning-paths', label: navigation.labels.learningPaths, icon: Route, show: true },
+    { to: '/knowledge-graph', label: navigation.labels.knowledgeGraph, icon: Network, show: true },
+    { to: '/gallery', label: navigation.labels.gallery, icon: FolderKanban, show: can('lms:view_gallery') },
+    { to: '/my-learning', label: navigation.labels.myLearning, icon: GraduationCap, show: true },
+    { to: '/bookmarks', label: navigation.labels.bookmarks, icon: Bookmark, show: can('lms:bookmark') },
+    { to: '/announcements', label: navigation.labels.announcements, icon: Bell, show: true },
+    { to: '/profile', label: navigation.labels.profile, icon: User, show: true },
   ].filter((item) => item.show);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -59,7 +61,7 @@ export function LearnerLayout() {
           variant="lockup"
           size="md"
           showTagline
-          tagline="AI & Knowledge LMS"
+          tagline={navigation.sidebarTagline}
           schoolName={settings.branding.schoolName}
           customLogoUrl={settings.branding.logoUrl}
         />
@@ -97,7 +99,7 @@ export function LearnerLayout() {
           >
             <span className="flex items-center gap-2">
               <Settings2 className="h-4 w-4" />
-              Admin Control Panel
+              {navigation.adminPanelLabel}
             </span>
             <span>→</span>
           </NavLink>
@@ -171,7 +173,7 @@ export function LearnerLayout() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search topics, videos, documents, courses, or tags..."
+                placeholder={navigation.searchPlaceholder}
                 className="gz-input w-full rounded-xl py-2 pl-10 pr-4 text-sm"
               />
             </form>
@@ -181,13 +183,13 @@ export function LearnerLayout() {
                 to="/daily-learning"
                 className="rounded-xl border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-[#F1EEF8]/85 hover:border-[#1CB5FF]/50 hover:text-white transition-colors"
               >
-                Today&apos;s Feed
+                {navigation.todayFeedLabel}
               </NavLink>
               <NavLink
                 to="/knowledge-graph"
                 className="gz-cyan-cta rounded-xl px-3.5 py-1.5 text-xs"
               >
-                Explore Graph
+                {navigation.exploreGraphLabel}
               </NavLink>
             </div>
           </div>

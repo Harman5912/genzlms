@@ -1,7 +1,13 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { SystemSettings } from '@genz-lms/shared';
+import {
+  DEFAULT_SITE_CONTENT,
+  SiteContentSettings,
+  SystemSettings,
+  mergeSiteContent,
+} from '@genz-lms/shared';
+import { apiRequest } from '../lib/api';
 import { auth, db } from '../lib/firebase';
 
 const DEFAULT_SETTINGS: SystemSettings = {
@@ -21,6 +27,7 @@ const DEFAULT_SETTINGS: SystemSettings = {
     allowLearnerUploads: false,
     allowedMimePrefixes: ['video/', 'image/', 'application/', 'audio/', 'text/'],
   },
+  siteContent: DEFAULT_SITE_CONTENT,
   requireEmailVerification: true,
   requireAdminApproval: true,
   updatedAt: new Date().toISOString(),
@@ -45,11 +52,13 @@ function normalizeBranding(raw?: Partial<SystemSettings['branding']>): SystemSet
 
 interface SettingsContextValue {
   settings: SystemSettings;
+  siteContent: SiteContentSettings;
   loading: boolean;
 }
 
 const SettingsContext = createContext<SettingsContextValue>({
   settings: DEFAULT_SETTINGS,
+  siteContent: DEFAULT_SITE_CONTENT,
   loading: false,
 });
 
@@ -59,6 +68,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let unsubSettings: (() => void) | null = null;
+    let cancelled = false;
 
     const unsubAuth = onAuthStateChanged(auth, (user) => {
       if (unsubSettings) {
@@ -67,8 +77,26 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (!user) {
-        setSettings(DEFAULT_SETTINGS);
-        setLoading(false);
+        apiRequest<{
+          branding?: Partial<SystemSettings['branding']> | null;
+          siteContent?: Partial<SiteContentSettings> | null;
+        }>('/public/site-config')
+          .then((res) => {
+            if (cancelled) return;
+            setSettings({
+              ...DEFAULT_SETTINGS,
+              branding: normalizeBranding(res.branding || undefined),
+              siteContent: mergeSiteContent(res.siteContent),
+            });
+          })
+          .catch(() => {
+            if (!cancelled) {
+              setSettings(DEFAULT_SETTINGS);
+            }
+          })
+          .finally(() => {
+            if (!cancelled) setLoading(false);
+          });
         return;
       }
 
@@ -82,6 +110,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
               ...DEFAULT_SETTINGS,
               ...data,
               branding: normalizeBranding(data.branding),
+              siteContent: mergeSiteContent(data.siteContent),
               uploadRestrictions: {
                 ...DEFAULT_SETTINGS.uploadRestrictions,
                 ...(data.uploadRestrictions || {}),
@@ -99,6 +128,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => {
+      cancelled = true;
       unsubAuth();
       if (unsubSettings) unsubSettings();
     };
@@ -117,8 +147,12 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     document.title = `${settings.branding.schoolName || 'GenZSchool'} — ${settings.branding.tagline || 'Learn Beyond Degrees.'}`;
   }, [settings.branding]);
 
+  const siteContent = settings.siteContent
+    ? mergeSiteContent(settings.siteContent)
+    : DEFAULT_SITE_CONTENT;
+
   return (
-    <SettingsContext.Provider value={{ settings, loading }}>
+    <SettingsContext.Provider value={{ settings, siteContent, loading }}>
       {children}
     </SettingsContext.Provider>
   );

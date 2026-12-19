@@ -1,7 +1,8 @@
+import { DEFAULT_SITE_CONTENT, SystemSettings, mergeSiteContent } from '@genz-lms/shared';
 import cors from 'cors';
 import express from 'express';
 import { getEnvConfig } from './config/env';
-import { firebaseInitError } from './config/firebase';
+import { db, firebaseInitError } from './config/firebase';
 import { adminRouter } from './handlers/adminRoutes';
 import { authRouter } from './handlers/authRoutes';
 import { contentRouter } from './handlers/contentRoutes';
@@ -84,6 +85,24 @@ export function createApiApp(): express.Express {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Cron job failed';
       res.status(500).json({ ok: false, error: message });
+    }
+  });
+
+  // Public non-secret site branding & editable content config (for login/public pages)
+  app.get(['/api/public/site-config', '/public/site-config'], async (_req, res) => {
+    try {
+      const snap = await db.doc('settings/global').get();
+      if (!snap.exists) {
+        res.json({ branding: null, siteContent: DEFAULT_SITE_CONTENT });
+        return;
+      }
+      const data = snap.data() as SystemSettings;
+      res.json({
+        branding: data.branding || null,
+        siteContent: mergeSiteContent(data.siteContent),
+      });
+    } catch {
+      res.json({ branding: null, siteContent: DEFAULT_SITE_CONTENT });
     }
   });
 

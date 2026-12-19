@@ -49,8 +49,10 @@ function SocialSvg({ platform }: { platform: 'instagram' | 'linkedin' | 'gmail' 
 }
 
 export function LmsFooter() {
-  const { settings } = useSettings();
+  const { settings, siteContent } = useSettings();
   const [showTop, setShowTop] = useState(false);
+
+  const { links, footer } = siteContent;
 
   useEffect(() => {
     const onScroll = () => setShowTop(window.scrollY > 320);
@@ -80,104 +82,142 @@ export function LmsFooter() {
               />
             </Link>
             <p className="max-w-md text-xs leading-relaxed text-[#F1EEF8]/70">
-              Practical AI learning for the real world — helping students, builders, and cohorts
-              develop future-ready skills through structured courses, Knowledge Graphs, and Drive-backed media.
+              {footer.description}
             </p>
             <div className="space-y-1.5 text-xs text-[#F1EEF8]/80">
-              <div className="flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#A98BFF]" />
-                <span>Kanpur, Uttar Pradesh, India</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Mail className="h-3.5 w-3.5 shrink-0 text-[#A98BFF]" />
-                <a href="mailto:hello@genzschool.in" className="hover:text-[#1CB5FF] transition-colors">
-                  hello@genzschool.in
-                </a>
-              </div>
-              <div className="flex items-center gap-2">
-                <Phone className="h-3.5 w-3.5 shrink-0 text-[#A98BFF]" />
-                <a href="tel:+919118886304" className="hover:text-[#1CB5FF] transition-colors">
-                  +91 91188 86304
-                </a>
-              </div>
+              {links.location && (
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[#A98BFF]" />
+                  <span>{links.location}</span>
+                </div>
+              )}
+              {links.email && (
+                <div className="flex items-center gap-2">
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-[#A98BFF]" />
+                  <a href={`mailto:${links.email}`} className="hover:text-[#1CB5FF] transition-colors">
+                    {links.email}
+                  </a>
+                </div>
+              )}
+              {links.phone && (
+                <div className="flex items-center gap-2">
+                  <Phone className="h-3.5 w-3.5 shrink-0 text-[#A98BFF]" />
+                  <a
+                    href={`tel:${links.phone.replace(/\s+/g, '')}`}
+                    className="hover:text-[#1CB5FF] transition-colors"
+                  >
+                    {links.phone}
+                  </a>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Learning Ecosystem Links */}
           <div>
             <h3 className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-[#A98BFF]">
-              Ecosystem
+              {footer.ecosystemHeading}
             </h3>
             <ul className="space-y-2 text-xs">
-              <li>
-                <Link to="/daily-learning" className="text-[#F1EEF8]/75 hover:text-[#1CB5FF] transition-colors">
-                  Daily Learning Feed
-                </Link>
-              </li>
-              <li>
-                <Link to="/courses" className="text-[#F1EEF8]/75 hover:text-[#1CB5FF] transition-colors">
-                  Structured Courses
-                </Link>
-              </li>
-              <li>
-                <Link to="/learning-paths" className="text-[#F1EEF8]/75 hover:text-[#1CB5FF] transition-colors">
-                  Learning Paths
-                </Link>
-              </li>
-              <li>
-                <Link to="/knowledge-graph" className="text-[#F1EEF8]/75 hover:text-[#1CB5FF] transition-colors">
-                  Knowledge Graph
-                </Link>
-              </li>
+              {footer.ecosystemLinks.map((item, idx) => {
+                const isExternal = /^https?:\/\//i.test(item.to);
+                return (
+                  <li key={`${item.to}-${idx}`}>
+                    {isExternal ? (
+                      <a
+                        href={item.to}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#F1EEF8]/75 hover:text-[#1CB5FF] transition-colors"
+                      >
+                        {item.label}
+                      </a>
+                    ) : (
+                      <Link
+                        to={item.to}
+                        className="text-[#F1EEF8]/75 hover:text-[#1CB5FF] transition-colors"
+                      >
+                        {item.label}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
           {/* Connect */}
           <div>
             <h3 className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-[#A98BFF]">
-              Connect
+              {footer.connectHeading}
             </h3>
             <div className="flex flex-wrap items-center gap-2.5">
-              <a
-                href="https://www.instagram.com/genzschool.in/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="GenZSchool Instagram"
-                className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#7B42F6]/30 bg-white/[0.06] shadow-[0_0_20px_-6px_rgba(123,66,246,0.55)] transition-all hover:-translate-y-0.5 hover:border-[#1CB5FF]/60 hover:bg-white/[0.14]"
-              >
-                <SocialSvg platform="instagram" />
-              </a>
-              <a
-                href="https://www.linkedin.com/company/genzschool/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="GenZSchool LinkedIn"
-                className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#7B42F6]/30 bg-white/[0.06] shadow-[0_0_20px_-6px_rgba(123,66,246,0.55)] transition-all hover:-translate-y-0.5 hover:border-[#1CB5FF]/60 hover:bg-white/[0.14]"
-              >
-                <SocialSvg platform="linkedin" />
-              </a>
-              <a
-                href="mailto:hello@genzschool.in"
-                aria-label="Email GenZSchool"
-                className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#7B42F6]/30 bg-white/[0.06] shadow-[0_0_20px_-6px_rgba(123,66,246,0.55)] transition-all hover:-translate-y-0.5 hover:border-[#1CB5FF]/60 hover:bg-white/[0.14]"
-              >
-                <SocialSvg platform="gmail" />
-              </a>
+              {links.instagramUrl && (
+                <a
+                  href={links.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#7B42F6]/30 bg-white/[0.06] shadow-[0_0_20px_-6px_rgba(123,66,246,0.55)] transition-all hover:-translate-y-0.5 hover:border-[#1CB5FF]/60 hover:bg-white/[0.14]"
+                >
+                  <SocialSvg platform="instagram" />
+                </a>
+              )}
+              {links.linkedinUrl && (
+                <a
+                  href={links.linkedinUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="LinkedIn"
+                  className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#7B42F6]/30 bg-white/[0.06] shadow-[0_0_20px_-6px_rgba(123,66,246,0.55)] transition-all hover:-translate-y-0.5 hover:border-[#1CB5FF]/60 hover:bg-white/[0.14]"
+                >
+                  <SocialSvg platform="linkedin" />
+                </a>
+              )}
+              {links.email && (
+                <a
+                  href={`mailto:${links.email}`}
+                  aria-label="Email"
+                  className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#7B42F6]/30 bg-white/[0.06] shadow-[0_0_20px_-6px_rgba(123,66,246,0.55)] transition-all hover:-translate-y-0.5 hover:border-[#1CB5FF]/60 hover:bg-white/[0.14]"
+                >
+                  <SocialSvg platform="gmail" />
+                </a>
+              )}
             </div>
-            <a
-              href="https://www.genzschool.in"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#1CB5FF] hover:underline"
-            >
-              Visit genzschool.in <ExternalLink className="h-3 w-3" />
-            </a>
+            {links.mainWebsiteUrl && (
+              <a
+                href={links.mainWebsiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#1CB5FF] hover:underline"
+              >
+                {links.mainWebsiteLabel || links.mainWebsiteUrl} <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+            {links.customLinks.length > 0 && (
+              <ul className="mt-3 space-y-1.5 text-xs">
+                {links.customLinks
+                  .filter((l) => l.label && l.url)
+                  .map((l) => (
+                    <li key={l.id}>
+                      <a
+                        href={l.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[#F1EEF8]/75 hover:text-[#1CB5FF] transition-colors"
+                      >
+                        {l.label} <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </li>
+                  ))}
+              </ul>
+            )}
           </div>
         </div>
 
         <div className="mx-auto mt-8 flex max-w-7xl flex-col items-center justify-between gap-2 border-t border-[#7B42F6]/20 pt-5 text-[11px] text-[#F1EEF8]/55 sm:flex-row">
-          <span>© {new Date().getFullYear()} GenZSchool — Learn Beyond Degrees. All rights reserved.</span>
-          <span>Made for the next generation of AI builders</span>
+          <span>{footer.copyrightText}</span>
+          <span>{footer.bottomTagline}</span>
         </div>
       </footer>
 

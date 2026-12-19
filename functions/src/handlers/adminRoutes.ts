@@ -1,4 +1,13 @@
-import { LearningNode, MediaItem, SystemSettings, UserProfile } from '@genz-lms/shared';
+import {
+  DEFAULT_SITE_CONTENT,
+  DeepPartial,
+  LearningNode,
+  MediaItem,
+  SiteContentSettings,
+  SystemSettings,
+  UserProfile,
+  mergeSiteContent,
+} from '@genz-lms/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../config/firebase';
@@ -126,6 +135,7 @@ adminRouter.patch('/settings', async (req, res) => {
       requireEmailVerification: z.boolean().optional(),
       requireAdminApproval: z.boolean().optional(),
       dailyFeaturedNodeId: z.string().optional().nullable(),
+      siteContent: z.record(z.unknown()).optional(),
     });
 
     const parsed = schema.safeParse(req.body);
@@ -154,16 +164,25 @@ adminRouter.patch('/settings', async (req, res) => {
             allowLearnerUploads: false,
             allowedMimePrefixes: ['video/', 'image/', 'application/', 'audio/', 'text/'],
           },
+          siteContent: DEFAULT_SITE_CONTENT,
           requireEmailVerification: true,
           requireAdminApproval: true,
           updatedAt: new Date().toISOString(),
         };
+
+    const nextSiteContent = parsed.data.siteContent
+      ? mergeSiteContent({
+          ...mergeSiteContent(existing.siteContent),
+          ...(parsed.data.siteContent as DeepPartial<SiteContentSettings>),
+        })
+      : mergeSiteContent(existing.siteContent);
 
     const next: SystemSettings = {
       ...existing,
       ...parsed.data,
       branding: parsed.data.branding ?? existing.branding,
       uploadRestrictions: parsed.data.uploadRestrictions ?? existing.uploadRestrictions,
+      siteContent: nextSiteContent,
       dailyFeaturedNodeId:
         parsed.data.dailyFeaturedNodeId === null
           ? undefined

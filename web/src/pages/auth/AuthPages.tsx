@@ -44,10 +44,11 @@ function AuthShell({ children }: { children: React.ReactNode }) {
 
 export function LoginPage() {
   const { firebaseUser, profile, signInWithGoogle, signIn } = useAuth();
-  const { settings } = useSettings();
+  const { settings, siteContent } = useSettings();
   const { pushToast } = useToast();
   const [searchParams] = useSearchParams();
   const inviteToken = searchParams.get('invite') || '';
+  const authCopy = siteContent.auth;
 
   const [googleLoading, setGoogleLoading] = useState(false);
   const [showEmailFallback, setShowEmailFallback] = useState(false);
@@ -99,7 +100,7 @@ export function LoginPage() {
         <div className="flex flex-col items-center text-center">
           <div className="gz-glow-pill mb-4 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-semibold tracking-wide text-[#1CB5FF]">
             <Sparkles className="h-3.5 w-3.5" />
-            <span>AI for College &amp; Careers · Knowledge Ecosystem</span>
+            <span>{authCopy.badgeText}</span>
           </div>
           <BrandLogo
             variant="lockup"
@@ -120,9 +121,9 @@ export function LoginPage() {
         )}
 
         <Card className="gz-beam-card p-6 sm:p-8">
-          <h1 className="font-display text-xl font-bold text-[#F8F7FB]">Sign in to your workspace</h1>
+          <h1 className="font-display text-xl font-bold text-[#F8F7FB]">{authCopy.loginTitle}</h1>
           <p className="mt-1 text-xs text-[#F1EEF8]/70">
-            Continue with your Google account. Access is granted to invited or approved GenZSchool members.
+            {authCopy.loginSubtitle}
           </p>
 
           <div className="mt-6">
@@ -133,7 +134,7 @@ export function LoginPage() {
               className="gz-shimmer-sweep flex w-full items-center justify-center gap-3 rounded-xl border border-[#1CB5FF]/40 bg-white/[0.08] px-4 py-3 text-sm font-semibold text-white shadow-[0_0_24px_-8px_rgba(28,181,255,0.45)] transition hover:border-[#1CB5FF]/75 hover:bg-white/[0.14] disabled:opacity-60 cursor-pointer"
             >
               <GoogleLogo />
-              <span>{googleLoading ? 'Connecting to Google...' : 'Continue with Google'}</span>
+              <span>{googleLoading ? 'Connecting to Google...' : authCopy.googleButtonLabel}</span>
             </button>
           </div>
 
@@ -157,7 +158,7 @@ export function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="gz-input mt-1 w-full rounded-xl px-3.5 py-2 text-sm"
-                  placeholder="you@genzschool.in"
+                  placeholder={authCopy.emailPlaceholder}
                 />
               </div>
 
@@ -198,8 +199,9 @@ export function LoginPage() {
 
 export function RegisterPage() {
   const { firebaseUser, signInWithGoogle, register } = useAuth();
-  const { settings } = useSettings();
+  const { settings, siteContent } = useSettings();
   const { pushToast } = useToast();
+  const authCopy = siteContent.auth;
   const [searchParams] = useSearchParams();
   const inviteToken = searchParams.get('invite') || '';
   const invitedEmail = searchParams.get('email') || '';
@@ -275,14 +277,14 @@ export function RegisterPage() {
           <div className="mb-4 flex items-center gap-2 text-[#1CB5FF]">
             <Lock className="h-4 w-4" />
             <span className="font-mono text-xs font-semibold uppercase tracking-wider">
-              Invitation / Approval Registration
+              {authCopy.registerBadge}
             </span>
           </div>
-          <h1 className="font-display text-xl font-bold text-[#F8F7FB]">Join GenZSchool</h1>
+          <h1 className="font-display text-xl font-bold text-[#F8F7FB]">{authCopy.registerTitle}</h1>
           <p className="mt-1 text-xs text-[#F1EEF8]/70">
             {invitedEmail
               ? `You were invited as ${invitedEmail}. Sign in with that Google account to activate your access immediately.`
-              : 'Invited Google accounts activate automatically. Uninvited sign-ins wait for Administrator approval.'}
+              : authCopy.registerSubtitle}
           </p>
 
           <div className="mt-5 space-y-4">
@@ -378,7 +380,9 @@ export function RegisterPage() {
 
 export function ResetPasswordPage() {
   const { requestPasswordReset } = useAuth();
+  const { siteContent } = useSettings();
   const { pushToast } = useToast();
+  const authCopy = siteContent.auth;
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -408,9 +412,9 @@ export function ResetPasswordPage() {
           <BrandLogo variant="lockup" size="md" />
         </div>
         <Card className="p-6 sm:p-8">
-          <h1 className="font-display text-xl font-bold text-[#F8F7FB]">Reset your password</h1>
+          <h1 className="font-display text-xl font-bold text-[#F8F7FB]">{authCopy.resetTitle}</h1>
           <p className="mt-1 text-xs text-[#F1EEF8]/70">
-            For Google Sign-In accounts, manage your password via your Google Account. For email/password accounts, enter your address below.
+            {authCopy.resetSubtitle}
           </p>
 
           {sent ? (

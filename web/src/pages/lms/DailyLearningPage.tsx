@@ -17,7 +17,8 @@ import { Badge, Card, EmptyState, PageHeader, SkeletonCard } from '../../compone
 
 export function DailyLearningPage() {
   const { profile } = useAuth();
-  const { settings } = useSettings();
+  const { settings, siteContent } = useSettings();
+  const copy = siteContent.pages.dailyLearning;
   const { nodes, loading } = usePublishedNodes(false);
   const { media } = useMediaLibrary(false);
   const { progress } = useUserProgress();
@@ -67,9 +68,9 @@ export function DailyLearningPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Daily Discovery"
-        title="Daily Learning"
-        description="Freshly published lessons, trending topics, featured announcements, and personalized recommendations."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={copy.description}
       />
 
       {todaysFeatured && (
@@ -77,7 +78,7 @@ export function DailyLearningPage() {
           <Card className="gz-beam-card overflow-hidden p-6 sm:p-8">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="warning">
-                <Sparkles className="h-3 w-3" /> Today&apos;s Featured Topic
+                <Sparkles className="h-3 w-3" /> {copy.featuredBadge}
               </Badge>
               <Badge variant="primary">{todaysFeatured.difficulty}</Badge>
             </div>
@@ -92,7 +93,7 @@ export function DailyLearningPage() {
                 to={`/node/${todaysFeatured.id}`}
                 className="gz-cyan-cta gz-shimmer-sweep inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs"
               >
-                Start Featured Lesson →
+                {copy.featuredCtaLabel}
               </Link>
             </div>
           </Card>
@@ -121,7 +122,7 @@ export function DailyLearningPage() {
       <ScrollReveal>
         <section>
           <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-bold text-[#F8F7FB]">
-            <PlayCircle className="h-5 w-5 text-[#1CB5FF]" /> Newly Published Videos
+            <PlayCircle className="h-5 w-5 text-[#1CB5FF]" /> {copy.newVideosHeading}
           </h2>
           {loading ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -132,8 +133,8 @@ export function DailyLearningPage() {
           ) : newVideos.length === 0 ? (
             <EmptyState
               icon={<PlayCircle className="h-6 w-6" />}
-              title="No video lessons yet"
-              description="Published video nodes will appear here."
+              title={copy.emptyTitle || 'No video lessons yet'}
+              description={copy.emptyDescription || 'Published video nodes will appear here.'}
             />
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -155,7 +156,7 @@ export function DailyLearningPage() {
       <ScrollReveal>
         <section>
           <h2 className="mb-4 flex items-center gap-2 font-display text-lg font-bold text-[#F8F7FB]">
-            <Flame className="h-5 w-5 text-[#D938E8]" /> Trending Learning Nodes
+            <Flame className="h-5 w-5 text-[#D938E8]" /> {copy.trendingHeading}
           </h2>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {trending.map((node) => (
@@ -175,7 +176,7 @@ export function DailyLearningPage() {
       <ScrollReveal>
         <section>
           <h2 className="mb-4 font-display text-lg font-bold text-[#F8F7FB]">
-            Recently Updated Material
+            {copy.recentlyUpdatedHeading}
           </h2>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {recentlyUpdated.map((node) => (

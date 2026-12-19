@@ -10,6 +10,7 @@ import {
   FilePlus2,
   FolderGit2,
   FolderTree,
+  Globe,
   HardDrive,
   Layers,
   LogOut,
@@ -82,6 +83,7 @@ export function AdminLayout() {
       show: can('analytics:view_platform'),
     },
     { to: '/admin/audit-logs', label: 'Audit Logs', icon: FolderGit2, show: can('audit:view') },
+    { to: '/admin/site-editor', label: 'Site Content & Links', icon: Globe, show: can('settings:manage') },
     { to: '/admin/settings', label: 'System Settings', icon: Settings, show: can('settings:manage') },
   ].filter((item) => item.show);
 

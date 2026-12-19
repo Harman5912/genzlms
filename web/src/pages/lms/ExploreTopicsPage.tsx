@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Compass, Filter, Search } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSettings } from '../../contexts/SettingsContext';
 import {
   useAnnouncements,
   useCategories,
@@ -19,6 +20,8 @@ import { Badge, Card, EmptyState, PageHeader, SkeletonCard } from '../../compone
 
 export function ExploreTopicsPage() {
   const { profile } = useAuth();
+  const { siteContent } = useSettings();
+  const copy = siteContent.pages.explore;
   const [searchParams, setSearchParams] = useSearchParams();
   const [queryText, setQueryText] = useState(searchParams.get('q') || '');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -110,9 +113,9 @@ export function ExploreTopicsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Unified Discovery"
-        title="Explore Topics & Search"
-        description="Search across learning nodes, videos, documents, courses, learning paths, tags, and announcements."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={copy.description}
       />
 
       {/* Search + Filters */}
@@ -127,7 +130,7 @@ export function ExploreTopicsPage() {
                 setQueryText(e.target.value);
                 setSearchParams(e.target.value ? { q: e.target.value } : {});
               }}
-              placeholder="Search by topic, title, keyword, or tag..."
+              placeholder={copy.searchPlaceholder || 'Search by topic, title, keyword, or tag...'}
               className="gz-input w-full rounded-xl py-2.5 pl-10 pr-4 text-sm"
             />
           </div>
@@ -254,8 +257,8 @@ export function ExploreTopicsPage() {
       ) : filteredNodes.length === 0 ? (
         <EmptyState
           icon={<Compass className="h-6 w-6" />}
-          title="No matching learning topics"
-          description="Try adjusting your search keywords or clearing filters."
+          title={copy.emptyTitle || 'No matching learning topics'}
+          description={copy.emptyDescription || 'Try adjusting your search keywords or clearing filters.'}
         />
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

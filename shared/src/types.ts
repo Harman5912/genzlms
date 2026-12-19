@@ -353,10 +353,13 @@ export interface UploadRestrictionsSettings {
   allowedMimePrefixes: string[];
 }
 
+import type { SiteContentSettings } from './siteContent';
+
 export interface SystemSettings {
   id: string; // 'global'
   branding: BrandingSettings;
   uploadRestrictions: UploadRestrictionsSettings;
+  siteContent?: SiteContentSettings;
   requireEmailVerification: boolean;
   requireAdminApproval: boolean;
   dailyFeaturedNodeId?: string;

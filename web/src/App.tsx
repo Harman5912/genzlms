@@ -33,6 +33,7 @@ import {
 import { DriveIntegrationPage } from './pages/admin/DriveIntegrationPage';
 import { UploadManagerPage } from './pages/admin/UploadManagerPage';
 import { NodeEditorPage } from './pages/admin/NodeEditorPage';
+import { SiteContentEditorPage } from './pages/admin/SiteContentEditorPage';
 import { UserManagementPage } from './pages/admin/UserManagementPage';
 import {
   AdminMediaGalleryPage,
@@ -204,6 +205,14 @@ export function App() {
                     element={
                       <ProtectedRoute requiredPermission="audit:view">
                         <AuditLogsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="site-editor"
+                    element={
+                      <ProtectedRoute requiredPermission="settings:manage">
+                        <SiteContentEditorPage />
                       </ProtectedRoute>
                     }
                   />

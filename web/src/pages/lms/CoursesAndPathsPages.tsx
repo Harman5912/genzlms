@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BookOpen, CheckCircle2, Clock, Route } from 'lucide-react';
+import { useSettings } from '../../contexts/SettingsContext';
 import {
   useCourses,
   useLearningPaths,
@@ -14,6 +15,8 @@ import { ScrollReveal } from '../../components/effects/ScrollReveal';
 import { Badge, Card, EmptyState, PageHeader, SkeletonCard } from '../../components/ui/Primitives';
 
 export function CoursesPage() {
+  const { siteContent } = useSettings();
+  const copy = siteContent.pages.courses;
   const { courses, loading } = useCourses(false);
   const { media } = useMediaLibrary(false);
   const { progress } = useUserProgress();
@@ -27,9 +30,9 @@ export function CoursesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Structured Curriculum"
-        title="Courses"
-        description="Multi-module courses organized from connected GenZSchool learning nodes."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={copy.description}
       />
 
       {loading ? (
@@ -41,8 +44,11 @@ export function CoursesPage() {
       ) : courses.length === 0 ? (
         <EmptyState
           icon={<BookOpen className="h-6 w-6" />}
-          title="No published courses yet"
-          description="Courses created and published in the Admin Control Panel will appear here."
+          title={copy.emptyTitle || 'No published courses yet'}
+          description={
+            copy.emptyDescription ||
+            'Courses created and published in the Admin Control Panel will appear here.'
+          }
         />
       ) : (
         <ScrollReveal initialVisible>
@@ -178,6 +184,8 @@ export function CourseDetailPage() {
 }
 
 export function LearningPathsPage() {
+  const { siteContent } = useSettings();
+  const copy = siteContent.pages.learningPaths;
   const { paths, loading } = useLearningPaths(false);
   const { progress } = useUserProgress();
 
@@ -189,9 +197,9 @@ export function LearningPathsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Guided Journeys"
-        title="Learning Paths"
-        description="Step-by-step sequences designed to take you from foundations to mastery."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={copy.description}
       />
 
       {loading ? (
@@ -203,8 +211,11 @@ export function LearningPathsPage() {
       ) : paths.length === 0 ? (
         <EmptyState
           icon={<Route className="h-6 w-6" />}
-          title="No learning paths published yet"
-          description="Administrators can compose ordered learning paths in the Admin Panel."
+          title={copy.emptyTitle || 'No learning paths published yet'}
+          description={
+            copy.emptyDescription ||
+            'Administrators can compose ordered learning paths in the Admin Panel.'
+          }
         />
       ) : (
         <ScrollReveal initialVisible>

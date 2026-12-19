@@ -9,6 +9,7 @@ import {
   Search,
 } from 'lucide-react';
 import { MediaItem } from '@genz-lms/shared';
+import { useSettings } from '../../contexts/SettingsContext';
 import { useCategories, useMediaLibrary, usePublishedNodes } from '../../hooks/useLmsData';
 import { getSecureMediaUrl } from '../../lib/api';
 import { formatBytes, formatDate } from '../../lib/format';
@@ -22,6 +23,8 @@ import { ScrollReveal } from '../../components/effects/ScrollReveal';
 import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '../../components/ui/Primitives';
 
 export function MediaGalleryPage() {
+  const { siteContent } = useSettings();
+  const copy = siteContent.pages.gallery;
   const { media, loading } = useMediaLibrary(false);
   const { nodes } = usePublishedNodes(false);
   const categories = useCategories();
@@ -75,9 +78,9 @@ export function MediaGalleryPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Centralized Drive Repository"
-        title="Media Gallery"
-        description="Browse approved videos, presentations, documents, audio lessons, and visual assets synced privately from Google Drive."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={copy.description}
         actions={
           <div className="flex items-center rounded-xl border border-white/15 bg-[#080c1f]/80 p-1">
             <button
@@ -112,7 +115,7 @@ export function MediaGalleryPage() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search files, descriptions, tags..."
+              placeholder={copy.searchPlaceholder || 'Search files, descriptions, tags...'}
               className="gz-input w-full rounded-xl py-2 pl-9 pr-3 text-xs"
             />
           </div>
@@ -196,8 +199,11 @@ export function MediaGalleryPage() {
       ) : visibleItems.length === 0 ? (
         <EmptyState
           icon={<FolderKanban className="h-6 w-6" />}
-          title="No media items found"
-          description="Connect Google Drive and sync or upload media through the Admin Panel to populate the gallery."
+          title={copy.emptyTitle || 'No media items found'}
+          description={
+            copy.emptyDescription ||
+            'Connect Google Drive and sync or upload media through the Admin Panel to populate the gallery.'
+          }
         />
       ) : viewMode === 'grid' ? (
         <ScrollReveal initialVisible>

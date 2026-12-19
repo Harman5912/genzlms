@@ -4,6 +4,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { Bell, Bookmark, CheckCircle2, GraduationCap, User } from 'lucide-react';
 import { ROLE_LABELS } from '@genz-lms/shared';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSettings } from '../../contexts/SettingsContext';
 import { useToast } from '../../contexts/ToastContext';
 import {
   useAnnouncements,
@@ -19,6 +20,8 @@ import { AnimatedStatValue } from '../../components/effects/AnimatedStatValue';
 import { Badge, Button, Card, EmptyState, PageHeader } from '../../components/ui/Primitives';
 
 export function MyLearningPage() {
+  const { siteContent } = useSettings();
+  const copy = siteContent.pages.myLearning;
   const { progress, loading } = useUserProgress();
   const { nodes } = usePublishedNodes(false);
   const nodeMap = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
@@ -29,9 +32,9 @@ export function MyLearningPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Personal Progress"
-        title="My Learning"
-        description="Track your active lessons, video watch positions, and completed topics."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={copy.description}
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -60,8 +63,11 @@ export function MyLearningPage() {
       ) : progress.length === 0 ? (
         <EmptyState
           icon={<GraduationCap className="h-6 w-6" />}
-          title="No learning activity recorded yet"
-          description="Open any topic or video lesson to automatically track your learning progress."
+          title={copy.emptyTitle || 'No learning activity recorded yet'}
+          description={
+            copy.emptyDescription ||
+            'Open any topic or video lesson to automatically track your learning progress.'
+          }
           action={
             <Link to="/explore" className="text-sm font-semibold text-[#1CB5FF] hover:underline">
               Explore Topics →
@@ -111,6 +117,8 @@ export function MyLearningPage() {
 
 export function BookmarksPage() {
   const { profile } = useAuth();
+  const { siteContent } = useSettings();
+  const copy = siteContent.pages.bookmarks;
   const bookmarks = useUserBookmarks();
   const { nodes } = usePublishedNodes(false);
   const nodeMap = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
@@ -118,16 +126,19 @@ export function BookmarksPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Saved Library"
-        title="Bookmarks"
-        description="Quickly revisit your bookmarked lessons and topics."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={copy.description}
       />
 
       {bookmarks.length === 0 ? (
         <EmptyState
           icon={<Bookmark className="h-6 w-6" />}
-          title="No bookmarks yet"
-          description="Click the bookmark icon on any topic card or lesson page to save it here."
+          title={copy.emptyTitle || 'No bookmarks yet'}
+          description={
+            copy.emptyDescription ||
+            'Click the bookmark icon on any topic card or lesson page to save it here.'
+          }
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -177,21 +188,23 @@ export function BookmarksPage() {
 }
 
 export function AnnouncementsPage() {
+  const { siteContent } = useSettings();
+  const copy = siteContent.pages.announcements;
   const announcements = useAnnouncements(false);
 
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Campus Updates"
-        title="Announcements"
-        description="Important notices, curriculum releases, and community updates from GenZSchool."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={copy.description}
       />
 
       {announcements.length === 0 ? (
         <EmptyState
           icon={<Bell className="h-6 w-6" />}
-          title="No announcements yet"
-          description="Published announcements will appear here."
+          title={copy.emptyTitle || 'No announcements yet'}
+          description={copy.emptyDescription || 'Published announcements will appear here.'}
         />
       ) : (
         <div className="space-y-4">
@@ -228,6 +241,8 @@ export function AnnouncementsPage() {
 
 export function ProfilePage() {
   const { profile } = useAuth();
+  const { siteContent } = useSettings();
+  const copy = siteContent.pages.profile;
   const categories = useCategories();
   const { pushToast } = useToast();
 
@@ -277,9 +292,9 @@ export function ProfilePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Account Settings"
-        title="Your Profile"
-        description="Manage your public display details and personalized learning preferences."
+        eyebrow={copy.eyebrow}
+        title={copy.title}
+        description={copy.description}
       />
 
       <div className="grid gap-6 lg:grid-cols-3">

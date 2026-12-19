@@ -29,7 +29,8 @@ import { Badge, Card, EmptyState, SkeletonCard } from '../../components/ui/Primi
 
 export function DashboardPage() {
   const { profile } = useAuth();
-  const { settings } = useSettings();
+  const { settings, siteContent } = useSettings();
+  const copy = siteContent.pages.dashboard;
   const { nodes, loading: loadingNodes } = usePublishedNodes(false);
   const { paths } = useLearningPaths(false);
   const { media } = useMediaLibrary(false);
@@ -103,7 +104,7 @@ export function DashboardPage() {
             <div className="relative z-10">
               <span className="gz-glow-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-[#1CB5FF]">
                 <Sparkles className="h-3 w-3" />
-                Welcome back, {profile?.displayName}
+                {copy.welcomePrefix}, {profile?.displayName}
               </span>
               <h1 className="mt-3 font-display text-2xl font-bold leading-tight text-[#F8F7FB] sm:text-3xl">
                 {featuredNode ? (
@@ -117,7 +118,7 @@ export function DashboardPage() {
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#F1EEF8]/75">
                 {featuredNode
                   ? featuredNode.shortDescription
-                  : 'Explore interconnected AI topics, curated courses, and private high-definition learning resources — build proof, not just certificates.'}
+                  : copy.fallbackSubtitle}
               </p>
             </div>
 
@@ -127,21 +128,21 @@ export function DashboardPage() {
                   to={`/node/${featuredNode.id}`}
                   className="gz-cyan-cta gz-shimmer-sweep inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm"
                 >
-                  <Sparkles className="h-4 w-4" /> Open Today&apos;s Featured
+                  <Sparkles className="h-4 w-4" /> {copy.featuredCtaLabel}
                 </Link>
               ) : (
                 <Link
                   to="/explore"
                   className="gz-cyan-cta gz-shimmer-sweep inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm"
                 >
-                  <Compass className="h-4 w-4" /> Explore Topics
+                  <Compass className="h-4 w-4" /> {copy.exploreCtaLabel}
                 </Link>
               )}
               <Link
                 to="/knowledge-graph"
                 className="inline-flex items-center gap-2 rounded-xl border border-[#A98BFF]/35 bg-white/[0.06] px-4 py-2.5 text-sm font-semibold text-[#F8F7FB] transition hover:border-[#1CB5FF]/60 hover:bg-white/[0.12]"
               >
-                Open Knowledge Graph
+                {copy.graphCtaLabel}
               </Link>
             </div>
           </div>
@@ -151,7 +152,7 @@ export function DashboardPage() {
             <div>
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-base font-bold text-[#F8F7FB]">
-                  Your Learning Snapshot
+                  {copy.snapshotHeading}
                 </h2>
                 <Link to="/my-learning" className="text-xs font-semibold text-[#1CB5FF] hover:underline">
                   View all →
@@ -203,7 +204,7 @@ export function DashboardPage() {
         <ScrollReveal delayMs={60}>
           <section>
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-[#F8F7FB]">Continue Learning</h2>
+              <h2 className="font-display text-lg font-bold text-[#F8F7FB]">{copy.continueHeading}</h2>
               <Link to="/my-learning" className="text-xs font-semibold text-[#1CB5FF] hover:underline">
                 Resume history →
               </Link>
@@ -241,10 +242,10 @@ export function DashboardPage() {
           <div className="mb-4 flex items-center justify-between">
             <div>
               <h2 className="font-display text-lg font-bold text-[#F8F7FB]">
-                Recently Published &amp; Recommended
+                {copy.recommendedHeading}
               </h2>
               <p className="text-xs text-[#F1EEF8]/65">
-                Automatically synced from the GenZSchool curriculum library
+                {copy.recommendedSubheading}
               </p>
             </div>
             <Link to="/explore" className="text-xs font-semibold text-[#1CB5FF] hover:underline">
@@ -261,8 +262,8 @@ export function DashboardPage() {
           ) : recommendedNodes.length === 0 ? (
             <EmptyState
               icon={<Compass className="h-6 w-6" />}
-              title="No published topics yet"
-              description="Once administrators publish learning nodes, they will appear here automatically."
+              title={copy.emptyTitle}
+              description={copy.emptyDescription}
             />
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -287,7 +288,7 @@ export function DashboardPage() {
           <Card className="p-5">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="flex items-center gap-2 font-display text-sm font-bold text-[#F8F7FB]">
-                <Route className="h-4 w-4 text-[#A98BFF]" /> Suggested Learning Paths
+                <Route className="h-4 w-4 text-[#A98BFF]" /> {copy.pathsHeading}
               </h3>
               <Link to="/learning-paths" className="text-xs font-semibold text-[#1CB5FF] hover:underline">
                 All
@@ -316,7 +317,7 @@ export function DashboardPage() {
           <Card className="p-5">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="flex items-center gap-2 font-display text-sm font-bold text-[#F8F7FB]">
-                <PlayCircle className="h-4 w-4 text-emerald-400" /> Recently Watched Videos
+                <PlayCircle className="h-4 w-4 text-emerald-400" /> {copy.recentVideosHeading}
               </h3>
             </div>
             <div className="space-y-2.5">
@@ -347,7 +348,7 @@ export function DashboardPage() {
           <Card className="p-5">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="flex items-center gap-2 font-display text-sm font-bold text-[#F8F7FB]">
-                <BookmarkIcon className="h-4 w-4 text-[#1CB5FF]" /> Bookmarked Items
+                <BookmarkIcon className="h-4 w-4 text-[#1CB5FF]" /> {copy.bookmarksHeading}
               </h3>
               <Link to="/bookmarks" className="text-xs font-semibold text-[#1CB5FF] hover:underline">
                 All
