@@ -1,14 +1,27 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { AlertCircle, ArrowUpRight, CheckCircle2, FileText, Info } from 'lucide-react';
-import { CustomPageBlock } from '@genz-lms/shared';
+import {
+  AlertCircle,
+  ArrowUpRight,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Info,
+  Play,
+} from 'lucide-react';
+import { CustomPageBlock, CustomPageVideoItem } from '@genz-lms/shared';
 import { useSettings } from '../../contexts/SettingsContext';
 import { usePageAccess } from '../../hooks/usePageAccess';
 import { useMediaLibrary, usePublishedNodes, useRelationships } from '../../hooks/useLmsData';
 import { KnowledgeGraphCanvas } from '../../components/knowledge/KnowledgeGraphCanvas';
-import { SecureDocumentViewer, SecureVideoPlayer } from '../../components/media/SecureMedia';
+import {
+  SecureDocumentViewer,
+  SecureThumbnail,
+  SecureVideoPlayer,
+} from '../../components/media/SecureMedia';
 import { ProtectedSurface } from '../../components/security/ContentProtection';
-import { Card, EmptyState, PageHeader } from '../../components/ui/Primitives';
+import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '../../components/ui/Primitives';
 
 function renderBlock(
   block: CustomPageBlock,
@@ -16,6 +29,7 @@ function renderBlock(
     mediaMap: Map<string, ReturnType<typeof useMediaLibrary>['media'][number]>;
     nodes: ReturnType<typeof usePublishedNodes>['nodes'];
     relationships: ReturnType<typeof useRelationships>['relationships'];
+    onOpenVideo: (videos: CustomPageVideoItem[], index: number, sectionTitle: string) => void;
   }
 ) {
   switch (block.type) {
@@ -49,6 +63,74 @@ function renderBlock(
             {block.body && <p className="mt-1 whitespace-pre-line text-xs opacity-90">{block.body}</p>}
           </div>
         </div>
+      );
+    }
+
+    case 'video_section': {
+      const videos = block.videos || [];
+      return (
+        <Card key={block.id} className="space-y-4 p-6">
+          <div>
+            {block.title && (
+              <h2 className="font-display text-lg font-bold text-[#F8F7FB]">{block.title}</h2>
+            )}
+            {block.body && (
+              <p className="mt-1 text-xs text-[#F1EEF8]/70">{block.body}</p>
+            )}
+          </div>
+          {videos.length === 0 ? (
+            <p className="text-xs text-[#F1EEF8]/55">No videos added to this section yet.</p>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {videos.map((vid, vIdx) => {
+                const media = vid.mediaId ? ctx.mediaMap.get(vid.mediaId) : undefined;
+                return (
+                  <button
+                    key={vid.id}
+                    type="button"
+                    onClick={() => ctx.onOpenVideo(videos, vIdx, block.title || 'Video Section')}
+                    className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] text-left transition hover:border-[#1CB5FF]/50 hover:bg-white/[0.07] cursor-pointer"
+                  >
+                    <div className="relative h-40 w-full overflow-hidden bg-black/80">
+                      <SecureThumbnail
+                        media={media}
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/35 transition group-hover:bg-black/20">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-[#1CB5FF]/90 text-black shadow-lg transition group-hover:scale-110">
+                          <Play className="ml-0.5 h-5 w-5 fill-current" />
+                        </span>
+                      </div>
+                      {vid.duration && (
+                        <span className="absolute bottom-2 right-2 rounded-md bg-black/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
+                          {vid.duration}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-1 flex-col p-4">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#A98BFF]">
+                        Video {vIdx + 1}
+                      </span>
+                      <h3 className="mt-1 line-clamp-2 font-display text-sm font-bold text-[#F8F7FB] group-hover:text-[#1CB5FF]">
+                        {vid.title}
+                      </h3>
+                      {vid.description && (
+                        <p className="mt-1 line-clamp-2 flex-1 text-xs text-[#F1EEF8]/65">
+                          {vid.description}
+                        </p>
+                      )}
+                      {vid.transcript && (
+                        <span className="mt-2 inline-flex w-fit items-center gap-1 rounded-md border border-[#1CB5FF]/25 bg-[#1CB5FF]/10 px-2 py-0.5 text-[10px] font-medium text-[#1CB5FF]">
+                          <FileText className="h-3 w-3" /> Transcript included
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </Card>
       );
     }
 
@@ -270,6 +352,11 @@ export function CustomPage() {
   const { relationships } = useRelationships();
 
   const mediaMap = useMemo(() => new Map(media.map((m) => [m.id, m])), [media]);
+  const [activeVideoModal, setActiveVideoModal] = useState<{
+    videos: CustomPageVideoItem[];
+    index: number;
+    sectionTitle: string;
+  } | null>(null);
 
   const page = (siteContent.navigation.customPages || []).find(
     (p) => p.slug === slug && p.enabled
@@ -325,13 +412,123 @@ export function CustomPage() {
 
       {blocks.length > 0 ? (
         <div className="space-y-5">
-          {blocks.map((block) => renderBlock(block, { mediaMap, nodes, relationships }))}
+          {blocks.map((block) =>
+            renderBlock(block, {
+              mediaMap,
+              nodes,
+              relationships,
+              onOpenVideo: (videos, index, sectionTitle) =>
+                setActiveVideoModal({ videos, index, sectionTitle }),
+            })
+          )}
         </div>
       ) : !page.body ? (
         <Card className="p-8 text-center text-xs text-[#F1EEF8]/55">
           No content blocks added to this page yet.
         </Card>
       ) : null}
+
+      <Modal
+        open={Boolean(activeVideoModal)}
+        onClose={() => setActiveVideoModal(null)}
+        title={
+          activeVideoModal
+            ? `${activeVideoModal.sectionTitle} — ${activeVideoModal.videos[activeVideoModal.index]?.title || ''}`
+            : ''
+        }
+        maxWidth="max-w-5xl"
+      >
+        {activeVideoModal && (() => {
+          const current = activeVideoModal.videos[activeVideoModal.index];
+          if (!current) return null;
+          const videoMedia = current.mediaId ? mediaMap.get(current.mediaId) : undefined;
+          const hasPrev = activeVideoModal.index > 0;
+          const hasNext = activeVideoModal.index < activeVideoModal.videos.length - 1;
+
+          return (
+            <div className="space-y-4">
+              {videoMedia ? (
+                <SecureVideoPlayer media={videoMedia} />
+              ) : current.url ? (
+                <ProtectedSurface className="overflow-hidden rounded-2xl">
+                  <video
+                    src={current.url}
+                    controls
+                    controlsList="nodownload noplaybackrate noremoteplayback"
+                    disablePictureInPicture
+                    disableRemotePlayback
+                    playsInline
+                    className="aspect-video w-full bg-black"
+                  />
+                </ProtectedSurface>
+              ) : (
+                <div className="flex aspect-video items-center justify-center rounded-2xl border border-white/10 bg-black/70 text-xs text-[#F1EEF8]/60">
+                  No video source configured for this item.
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Badge variant="primary">
+                    Video {activeVideoModal.index + 1} of {activeVideoModal.videos.length}
+                  </Badge>
+                  {current.duration && <Badge variant="neutral">{current.duration}</Badge>}
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!hasPrev}
+                    onClick={() =>
+                      setActiveVideoModal((prev) =>
+                        prev ? { ...prev, index: Math.max(0, prev.index - 1) } : null
+                      )
+                    }
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" /> Previous
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="cyan"
+                    disabled={!hasNext}
+                    onClick={() =>
+                      setActiveVideoModal((prev) =>
+                        prev
+                          ? { ...prev, index: Math.min(prev.videos.length - 1, prev.index + 1) }
+                          : null
+                      )
+                    }
+                  >
+                    Next <ChevronRight className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+
+              {current.description && (
+                <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#A98BFF]">
+                    Description
+                  </h4>
+                  <p className="mt-1.5 whitespace-pre-line text-sm text-[#F1EEF8]/85">
+                    {current.description}
+                  </p>
+                </div>
+              )}
+
+              {current.transcript && (
+                <ProtectedSurface showWatermark={false} className="rounded-xl border border-[#1CB5FF]/25 bg-[#080c1f]/90 p-4">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1CB5FF]">
+                    Transcript
+                  </h4>
+                  <div className="mt-2 max-h-60 overflow-y-auto whitespace-pre-line text-xs leading-relaxed text-[#F1EEF8]/80">
+                    {current.transcript}
+                  </div>
+                </ProtectedSurface>
+              )}
+            </div>
+          );
+        })()}
+      </Modal>
     </div>
   );
 }

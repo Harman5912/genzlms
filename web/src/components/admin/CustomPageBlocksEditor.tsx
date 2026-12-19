@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   Layers,
   Link2,
+  ListVideo,
   Network,
   Plus,
   Trash2,
@@ -17,6 +18,7 @@ import {
 import {
   CustomPageBlock,
   CustomPageBlockType,
+  CustomPageVideoItem,
 } from '@genz-lms/shared';
 import { useCategories, useMediaLibrary, usePublishedNodes } from '../../hooks/useLmsData';
 import { Button } from '../ui/Primitives';
@@ -27,7 +29,8 @@ const BLOCK_TYPES: Array<{
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   { type: 'text', label: 'Text', icon: Type },
-  { type: 'video', label: 'Video', icon: Film },
+  { type: 'video_section', label: 'Video Section', icon: ListVideo },
+  { type: 'video', label: 'Single Video', icon: Film },
   { type: 'pdf', label: 'PDF', icon: FileText },
   { type: 'image', label: 'Image', icon: ImageIcon },
   { type: 'graph', label: 'Graph Subset', icon: Network },
@@ -37,11 +40,31 @@ const BLOCK_TYPES: Array<{
   { type: 'stats', label: 'Stats', icon: BarChart3 },
 ];
 
+function createEmptyVideoItem(num = 1): CustomPageVideoItem {
+  return {
+    id: `vid_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    title: `Video ${num}`,
+    description: '',
+    transcript: '',
+    mediaId: '',
+    url: '',
+    duration: '',
+  };
+}
+
 function createEmptyBlock(type: CustomPageBlockType): CustomPageBlock {
   const id = `blk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   switch (type) {
     case 'text':
       return { id, type, title: 'Section Heading', body: '' };
+    case 'video_section':
+      return {
+        id,
+        type,
+        title: 'Section 1: Videos',
+        body: '',
+        videos: [createEmptyVideoItem(1)],
+      };
     case 'video':
       return { id, type, title: 'Video Lesson', mediaId: '', url: '', caption: '' };
     case 'pdf':
@@ -212,6 +235,151 @@ export function CustomPageBlocksEditor({
                       className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
                     />
                   </>
+                )}
+
+                {block.type === 'video_section' && (
+                  <div className="space-y-3">
+                    <textarea
+                      rows={2}
+                      value={block.body || ''}
+                      onChange={(e) => updateBlock(idx, { body: e.target.value })}
+                      placeholder="Optional section description..."
+                      className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+
+                    <div className="space-y-2.5">
+                      {(block.videos || []).map((vid, vIdx) => {
+                        const updateVideo = (patch: Partial<CustomPageVideoItem>) => {
+                          updateBlock(idx, {
+                            videos: (block.videos || []).map((item, j) =>
+                              j === vIdx ? { ...item, ...patch } : item
+                            ),
+                          });
+                        };
+                        const moveVideo = (dir: -1 | 1) => {
+                          const list = [...(block.videos || [])];
+                          const target = vIdx + dir;
+                          if (target < 0 || target >= list.length) return;
+                          [list[vIdx], list[target]] = [list[target], list[vIdx]];
+                          updateBlock(idx, { videos: list });
+                        };
+                        return (
+                          <div
+                            key={vid.id}
+                            className="space-y-2 rounded-xl border border-[#1CB5FF]/25 bg-black/40 p-3"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#1CB5FF]">
+                                Video {vIdx + 1}
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={vIdx === 0}
+                                  onClick={() => moveVideo(-1)}
+                                  className="rounded p-1 text-[#F1EEF8]/60 hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                                  title="Move video up"
+                                >
+                                  <ArrowUp className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={vIdx === (block.videos || []).length - 1}
+                                  onClick={() => moveVideo(1)}
+                                  className="rounded p-1 text-[#F1EEF8]/60 hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                                  title="Move video down"
+                                >
+                                  <ArrowDown className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateBlock(idx, {
+                                      videos: (block.videos || []).filter((_, j) => j !== vIdx),
+                                    })
+                                  }
+                                  className="rounded p-1 text-rose-400 hover:bg-rose-500/15 cursor-pointer"
+                                  title="Remove video"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="grid gap-2 sm:grid-cols-[2fr_1fr]">
+                              <input
+                                type="text"
+                                value={vid.title}
+                                onChange={(e) => updateVideo({ title: e.target.value })}
+                                placeholder="Video title"
+                                className="gz-input rounded-lg px-2.5 py-1.5 text-xs"
+                              />
+                              <input
+                                type="text"
+                                value={vid.duration || ''}
+                                onChange={(e) => updateVideo({ duration: e.target.value })}
+                                placeholder="Duration (e.g. 12:40)"
+                                className="gz-input rounded-lg px-2.5 py-1.5 text-xs"
+                              />
+                            </div>
+
+                            <div className="grid gap-2 sm:grid-cols-2">
+                              <select
+                                value={vid.mediaId || ''}
+                                onChange={(e) => updateVideo({ mediaId: e.target.value })}
+                                className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                              >
+                                <option value="">-- Choose video from Media Library --</option>
+                                {videoMedia.map((m) => (
+                                  <option key={m.id} value={m.id}>
+                                    {m.fileName}
+                                  </option>
+                                ))}
+                              </select>
+                              <input
+                                type="url"
+                                value={vid.url || ''}
+                                onChange={(e) => updateVideo({ url: e.target.value })}
+                                placeholder="Or direct video URL (fallback)"
+                                className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                              />
+                            </div>
+
+                            <textarea
+                              rows={2}
+                              value={vid.description || ''}
+                              onChange={(e) => updateVideo({ description: e.target.value })}
+                              placeholder="Video description..."
+                              className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                            />
+                            <textarea
+                              rows={3}
+                              value={vid.transcript || ''}
+                              onChange={(e) => updateVideo({ transcript: e.target.value })}
+                              placeholder="Video transcript (shown when learner opens the video)..."
+                              className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        updateBlock(idx, {
+                          videos: [
+                            ...(block.videos || []),
+                            createEmptyVideoItem((block.videos || []).length + 1),
+                          ],
+                        })
+                      }
+                    >
+                      <Plus className="h-3 w-3" /> Add Video to Section
+                    </Button>
+                  </div>
                 )}
 
                 {(block.type === 'video' || block.type === 'pdf' || block.type === 'image') && (

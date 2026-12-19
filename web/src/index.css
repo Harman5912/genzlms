@@ -719,11 +719,17 @@ body {
 }
 
 @media print {
+  html,
+  body {
+    background: #000000 !important;
+  }
+  #root,
   .gz-protected-surface,
   main,
   video,
   iframe {
     display: none !important;
+    visibility: hidden !important;
   }
   body::after {
     content: "Protected GenZSchool LMS content cannot be printed or exported.";
@@ -731,6 +737,7 @@ body {
     padding: 4rem 2rem;
     text-align: center;
     font-size: 1.25rem;
-    color: #000;
+    color: #ffffff;
+    background: #000000;
   }
 }

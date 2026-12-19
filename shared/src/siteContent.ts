@@ -55,6 +55,7 @@ export const BUILTIN_LEARNER_PAGES: Array<{
 export type CustomPageBlockType =
   | 'text'
   | 'video'
+  | 'video_section'
   | 'pdf'
   | 'image'
   | 'graph'
@@ -62,6 +63,16 @@ export type CustomPageBlockType =
   | 'links'
   | 'callout'
   | 'stats';
+
+export interface CustomPageVideoItem {
+  id: string;
+  title: string;
+  description?: string;
+  transcript?: string;
+  mediaId?: string;
+  url?: string;
+  duration?: string;
+}
 
 export interface CustomPageStructureItem {
   id: string;
@@ -97,6 +108,7 @@ export interface CustomPageBlock {
   items?: CustomPageStructureItem[];
   links?: CustomPageLinkItem[];
   stats?: CustomPageStatItem[];
+  videos?: CustomPageVideoItem[];
 }
 
 export interface CustomLearnerPage {
