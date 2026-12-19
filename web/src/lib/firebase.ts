@@ -1,6 +1,13 @@
 import { initializeAppCheck, ReCaptchaV3Provider, AppCheck } from 'firebase/app-check';
 import { connectAuthEmulator, getAuth, Auth } from 'firebase/auth';
-import { connectFirestoreEmulator, getFirestore, Firestore } from 'firebase/firestore';
+import {
+  Firestore,
+  connectFirestoreEmulator,
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from 'firebase/firestore';
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
 
 const firebaseConfig = {
@@ -29,7 +36,24 @@ if (getApps().length === 0) {
 }
 
 export const auth: Auth = getAuth(app);
-export const db: Firestore = getFirestore(app);
+
+function initDb(firebaseApp: FirebaseApp): Firestore {
+  if (typeof window !== 'undefined' && !useEmulators) {
+    try {
+      return initializeFirestore(firebaseApp, {
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+        }),
+      });
+    } catch {
+      // Fallback safely when IndexedDB is unavailable (e.g. restricted private browsing)
+      // or already initialized during HMR.
+    }
+  }
+  return getFirestore(firebaseApp);
+}
+
+export const db: Firestore = initDb(app);
 export let appCheck: AppCheck | null = null;
 
 if (useEmulators && typeof window !== 'undefined') {

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
+  Query,
   collection,
   onSnapshot,
-  orderBy,
   query,
   where,
 } from 'firebase/firestore';
@@ -21,257 +21,230 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { db } from '../lib/firebase';
 
-export function usePublishedNodes(includeAllForStaff = false) {
-  const { can } = useAuth();
-  const [nodes, setNodes] = useState<LearningNode[]>([]);
-  const [loading, setLoading] = useState(true);
-  const staffMode = includeAllForStaff && can('content:edit');
+/**
+ * Lightweight ref-counted shared Firestore listener registry.
+ * Multiple components/modals reading the same collection share ONE live
+ * onSnapshot listener and receive cached data instantaneously on mount.
+ */
+interface SharedEntry<T> {
+  data: T[];
+  loading: boolean;
+  refCount: number;
+  unsub?: () => void;
+  cleanupTimer?: number;
+  listeners: Set<(data: T[], loading: boolean) => void>;
+}
+
+const registry = new Map<string, SharedEntry<unknown>>();
+const IDLE_CLEANUP_MS = 30_000;
+
+function useSharedCollection<T>(
+  key: string | null,
+  makeQuery: () => Query,
+  transform?: (docs: T[]) => T[]
+): { data: T[]; loading: boolean } {
+  const initialEntry = key ? (registry.get(key) as SharedEntry<T> | undefined) : undefined;
+  const [state, setState] = useState<{ data: T[]; loading: boolean }>({
+    data: initialEntry ? initialEntry.data : [],
+    loading: key ? (initialEntry ? initialEntry.loading : true) : false,
+  });
 
   useEffect(() => {
-    const q = staffMode
-      ? query(collection(db, 'nodes'), orderBy('updatedAt', 'desc'))
-      : query(
-          collection(db, 'nodes'),
-          where('status', '==', 'published'),
-          orderBy('publishedAt', 'desc')
-        );
+    if (!key) {
+      setState({ data: [], loading: false });
+      return;
+    }
 
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        setNodes(snap.docs.map((d) => d.data() as LearningNode));
-        setLoading(false);
-      },
-      () => setLoading(false)
-    );
-    return () => unsub();
-  }, [staffMode]);
+    let entry = registry.get(key) as SharedEntry<T> | undefined;
+    if (!entry) {
+      entry = {
+        data: [],
+        loading: true,
+        refCount: 0,
+        listeners: new Set(),
+      };
+      registry.set(key, entry as SharedEntry<unknown>);
+    }
 
-  return { nodes, loading };
+    if (entry.cleanupTimer) {
+      window.clearTimeout(entry.cleanupTimer);
+      entry.cleanupTimer = undefined;
+    }
+
+    const notify = (data: T[], loading: boolean) => setState({ data, loading });
+    entry.refCount += 1;
+    entry.listeners.add(notify);
+
+    // Push latest cached snapshot immediately (zero flash on navigation)
+    setState({ data: entry.data, loading: entry.loading });
+
+    if (!entry.unsub) {
+      const targetEntry = entry;
+      targetEntry.unsub = onSnapshot(
+        makeQuery(),
+        (snap) => {
+          const raw = snap.docs.map((d) => d.data() as T);
+          const next = transform ? transform(raw) : raw;
+          targetEntry.data = next;
+          targetEntry.loading = false;
+          targetEntry.listeners.forEach((fn) => fn(next, false));
+        },
+        (err) => {
+          console.error(`Firestore listener error (${key}):`, err);
+          targetEntry.loading = false;
+          targetEntry.listeners.forEach((fn) => fn(targetEntry.data, false));
+        }
+      );
+    }
+
+    return () => {
+      const current = registry.get(key) as SharedEntry<T> | undefined;
+      if (!current) return;
+      current.listeners.delete(notify);
+      current.refCount = Math.max(0, current.refCount - 1);
+      if (current.refCount === 0 && !current.cleanupTimer) {
+        current.cleanupTimer = window.setTimeout(() => {
+          if (current.refCount === 0) {
+            current.unsub?.();
+            registry.delete(key);
+          }
+        }, IDLE_CLEANUP_MS);
+      }
+    };
+  }, [key]);
+
+  return state;
+}
+
+export function usePublishedNodes(includeAllForStaff = false) {
+  const { can } = useAuth();
+  const staffMode = includeAllForStaff && can('content:edit');
+  const { data, loading } = useSharedCollection<LearningNode>(
+    staffMode ? 'nodes:all' : 'nodes:published',
+    () =>
+      staffMode
+        ? query(collection(db, 'nodes'))
+        : query(collection(db, 'nodes'), where('status', '==', 'published')),
+    (items) =>
+      items.sort((a, b) =>
+        staffMode
+          ? (b.updatedAt || '').localeCompare(a.updatedAt || '')
+          : (b.publishedAt || b.updatedAt || '').localeCompare(a.publishedAt || a.updatedAt || '')
+      )
+  );
+  return { nodes: data, loading };
 }
 
 export function useRelationships() {
-  const [relationships, setRelationships] = useState<NodeRelationship[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const unsub = onSnapshot(
-      collection(db, 'relationships'),
-      (snap) => {
-        setRelationships(snap.docs.map((d) => d.data() as NodeRelationship));
-        setLoading(false);
-      },
-      () => setLoading(false)
-    );
-    return () => unsub();
-  }, []);
-
-  return { relationships, loading };
+  const { data, loading } = useSharedCollection<NodeRelationship>(
+    'relationships:all',
+    () => query(collection(db, 'relationships'))
+  );
+  return { relationships: data, loading };
 }
 
 export function useCategories() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  useEffect(() => {
-    const unsub = onSnapshot(
-      query(collection(db, 'categories'), orderBy('displayOrder', 'asc')),
-      (snap) => setCategories(snap.docs.map((d) => d.data() as Category)),
-      () => undefined
-    );
-    return () => unsub();
-  }, []);
-  return categories;
+  const { data } = useSharedCollection<Category>(
+    'categories:all',
+    () => query(collection(db, 'categories')),
+    (items) => items.sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+  );
+  return data;
 }
 
 export function useCourses(includeAllForStaff = false) {
   const { can } = useAuth();
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [loading, setLoading] = useState(true);
   const staffMode = includeAllForStaff && can('courses:manage');
-
-  useEffect(() => {
-    const q = staffMode
-      ? query(collection(db, 'courses'), orderBy('updatedAt', 'desc'))
-      : query(collection(db, 'courses'), where('status', '==', 'published'));
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        setCourses(snap.docs.map((d) => d.data() as Course));
-        setLoading(false);
-      },
-      () => setLoading(false)
-    );
-    return () => unsub();
-  }, [staffMode]);
-
-  return { courses, loading };
+  const { data, loading } = useSharedCollection<Course>(
+    staffMode ? 'courses:all' : 'courses:published',
+    () =>
+      staffMode
+        ? query(collection(db, 'courses'))
+        : query(collection(db, 'courses'), where('status', '==', 'published')),
+    (items) => items.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+  );
+  return { courses: data, loading };
 }
 
 export function useLearningPaths(includeAllForStaff = false) {
   const { can } = useAuth();
-  const [paths, setPaths] = useState<LearningPath[]>([]);
-  const [loading, setLoading] = useState(true);
   const staffMode = includeAllForStaff && can('courses:manage');
-
-  useEffect(() => {
-    const q = staffMode
-      ? query(collection(db, 'learningPaths'), orderBy('updatedAt', 'desc'))
-      : query(collection(db, 'learningPaths'), where('status', '==', 'published'));
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        setPaths(snap.docs.map((d) => d.data() as LearningPath));
-        setLoading(false);
-      },
-      () => setLoading(false)
-    );
-    return () => unsub();
-  }, [staffMode]);
-
-  return { paths, loading };
+  const { data, loading } = useSharedCollection<LearningPath>(
+    staffMode ? 'learningPaths:all' : 'learningPaths:published',
+    () =>
+      staffMode
+        ? query(collection(db, 'learningPaths'))
+        : query(collection(db, 'learningPaths'), where('status', '==', 'published')),
+    (items) => items.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+  );
+  return { paths: data, loading };
 }
 
 export function useMediaLibrary(includeAllForStaff = false) {
   const { can } = useAuth();
-  const [media, setMedia] = useState<MediaItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const staffMode = includeAllForStaff && can('media:upload');
-
-  useEffect(() => {
-    // Avoid composite index requirement by filtering/sorting in memory so media
-    // always displays even if Firestore composite indexes haven't been deployed yet.
-    const q = staffMode
-      ? query(collection(db, 'media'))
-      : query(collection(db, 'media'), where('status', '==', 'available'));
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        const items = snap.docs
-          .map((d) => d.data() as MediaItem)
-          .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
-        setMedia(items);
-        setLoading(false);
-      },
-      (err) => {
-        console.error('Failed to load media library:', err);
-        setLoading(false);
-      }
-    );
-    return () => unsub();
-  }, [staffMode]);
-
-  return { media, loading };
+  const { data, loading } = useSharedCollection<MediaItem>(
+    staffMode ? 'media:all' : 'media:available',
+    () =>
+      staffMode
+        ? query(collection(db, 'media'))
+        : query(collection(db, 'media'), where('status', '==', 'available')),
+    (items) => items.sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+  );
+  return { media: data, loading };
 }
 
 export function useUserProgress() {
   const { profile } = useAuth();
-  const [progress, setProgress] = useState<LearningProgress[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!profile?.uid) {
-      setProgress([]);
-      setLoading(false);
-      return;
-    }
-    const q = query(
-      collection(db, 'progress'),
-      where('uid', '==', profile.uid),
-      orderBy('lastAccessedAt', 'desc')
-    );
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        setProgress(snap.docs.map((d) => d.data() as LearningProgress));
-        setLoading(false);
-      },
-      () => setLoading(false)
-    );
-    return () => unsub();
-  }, [profile?.uid]);
-
-  return { progress, loading };
+  const uid = profile?.uid;
+  const { data, loading } = useSharedCollection<LearningProgress>(
+    uid ? `progress:${uid}` : null,
+    () => query(collection(db, 'progress'), where('uid', '==', uid || '')),
+    (items) => items.sort((a, b) => (b.lastAccessedAt || '').localeCompare(a.lastAccessedAt || ''))
+  );
+  return { progress: data, loading };
 }
 
 export function useUserBookmarks() {
   const { profile } = useAuth();
-  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
-
-  useEffect(() => {
-    if (!profile?.uid) {
-      setBookmarks([]);
-      return;
-    }
-    const q = query(
-      collection(db, 'bookmarks'),
-      where('uid', '==', profile.uid),
-      orderBy('createdAt', 'desc')
-    );
-    const unsub = onSnapshot(
-      q,
-      (snap) => setBookmarks(snap.docs.map((d) => d.data() as Bookmark)),
-      () => undefined
-    );
-    return () => unsub();
-  }, [profile?.uid]);
-
-  return bookmarks;
+  const uid = profile?.uid;
+  const { data } = useSharedCollection<Bookmark>(
+    uid ? `bookmarks:${uid}` : null,
+    () => query(collection(db, 'bookmarks'), where('uid', '==', uid || '')),
+    (items) => items.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+  );
+  return data;
 }
 
 export function useAnnouncements(includeAllForStaff = false) {
   const { can } = useAuth();
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const staffMode = includeAllForStaff && can('announcements:manage');
-
-  useEffect(() => {
-    const q = staffMode
-      ? query(collection(db, 'announcements'), orderBy('createdAt', 'desc'))
-      : query(
-          collection(db, 'announcements'),
-          where('status', '==', 'published'),
-          orderBy('publishedAt', 'desc')
-        );
-    const unsub = onSnapshot(
-      q,
-      (snap) => setAnnouncements(snap.docs.map((d) => d.data() as Announcement)),
-      () => undefined
-    );
-    return () => unsub();
-  }, [staffMode]);
-
-  return announcements;
+  const { data } = useSharedCollection<Announcement>(
+    staffMode ? 'announcements:all' : 'announcements:published',
+    () =>
+      staffMode
+        ? query(collection(db, 'announcements'))
+        : query(collection(db, 'announcements'), where('status', '==', 'published')),
+    (items) =>
+      items.sort((a, b) =>
+        (b.publishedAt || b.createdAt || '').localeCompare(a.publishedAt || a.createdAt || '')
+      )
+  );
+  return data;
 }
 
 export function useCourseApplications(includeAllForStaff = false) {
   const { profile, can } = useAuth();
-  const [applications, setApplications] = useState<CourseApplication[]>([]);
-  const [loading, setLoading] = useState(true);
+  const uid = profile?.uid;
   const staffMode = includeAllForStaff && (can('courses:manage') || can('users:approve'));
-
-  useEffect(() => {
-    if (!profile?.uid) {
-      setApplications([]);
-      setLoading(false);
-      return;
-    }
-    const q = staffMode
-      ? query(collection(db, 'courseApplications'))
-      : query(collection(db, 'courseApplications'), where('uid', '==', profile.uid));
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        const list = snap.docs
-          .map((d) => d.data() as CourseApplication)
-          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-        setApplications(list);
-        setLoading(false);
-      },
-      (err) => {
-        console.error('Failed to load course applications:', err);
-        setLoading(false);
-      }
-    );
-    return () => unsub();
-  }, [profile?.uid, staffMode]);
-
-  return { applications, loading };
+  const key = !uid ? null : staffMode ? 'courseApplications:all' : `courseApplications:${uid}`;
+  const { data, loading } = useSharedCollection<CourseApplication>(
+    key,
+    () =>
+      staffMode
+        ? query(collection(db, 'courseApplications'))
+        : query(collection(db, 'courseApplications'), where('uid', '==', uid || '')),
+    (items) => items.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+  );
+  return { applications: data, loading };
 }

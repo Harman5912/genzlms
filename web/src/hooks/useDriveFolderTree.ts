@@ -2,17 +2,44 @@ import { useCallback, useEffect, useState } from 'react';
 import { DriveFolderNode } from '@genz-lms/shared';
 import { apiRequest } from '../lib/api';
 
+const CACHE_TTL_MS = 60_000;
+let cachedTree: DriveFolderNode | null | undefined = undefined;
+let cacheExpiresAt = 0;
+let inFlightFetch: Promise<DriveFolderNode | null> | null = null;
+
+async function fetchFolderTree(force = false): Promise<DriveFolderNode | null> {
+  if (!force && cachedTree !== undefined && cacheExpiresAt > Date.now()) {
+    return cachedTree;
+  }
+  if (!force && inFlightFetch) {
+    return inFlightFetch;
+  }
+  const req = apiRequest<{ folderTree: DriveFolderNode | null }>('/drive/folder-tree')
+    .then((res) => {
+      cachedTree = res.folderTree;
+      cacheExpiresAt = Date.now() + CACHE_TTL_MS;
+      return res.folderTree;
+    })
+    .finally(() => {
+      inFlightFetch = null;
+    });
+  inFlightFetch = req;
+  return req;
+}
+
 export function useDriveFolderTree() {
-  const [folderTree, setFolderTree] = useState<DriveFolderNode | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [folderTree, setFolderTree] = useState<DriveFolderNode | null>(
+    cachedTree !== undefined ? cachedTree : null
+  );
+  const [loading, setLoading] = useState(cachedTree === undefined);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  const load = useCallback(async (force: boolean) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiRequest<{ folderTree: DriveFolderNode | null }>('/drive/folder-tree');
-      setFolderTree(res.folderTree);
+      const tree = await fetchFolderTree(force);
+      setFolderTree(tree);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to load Drive folders');
     } finally {
@@ -20,9 +47,16 @@ export function useDriveFolderTree() {
     }
   }, []);
 
+  const refresh = useCallback(() => load(true), [load]);
+
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    if (cachedTree !== undefined && cacheExpiresAt > Date.now()) {
+      setFolderTree(cachedTree);
+      setLoading(false);
+      return;
+    }
+    load(false);
+  }, [load]);
 
   return { folderTree, loading, error, refresh };
 }
@@ -49,7 +83,10 @@ export function flattenFolderPaths(root: DriveFolderNode | null): string[] {
   return result;
 }
 
-export function buildBreadcrumbsForPath(path: string, rootName = 'LMS Root'): Array<{ path: string; name: string }> {
+export function buildBreadcrumbsForPath(
+  path: string,
+  rootName = 'LMS Root'
+): Array<{ path: string; name: string }> {
   const crumbs: Array<{ path: string; name: string }> = [{ path: '/', name: rootName }];
   if (!path || path === '/') return crumbs;
   const parts = path.split('/').filter(Boolean);

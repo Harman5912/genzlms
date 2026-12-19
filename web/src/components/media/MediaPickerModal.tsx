@@ -334,14 +334,16 @@ export function MediaPickerButton({
         )}
       </div>
 
-      <MediaPickerModal
-        open={open}
-        onClose={() => setOpen(false)}
-        onSelect={onSelect}
-        selectedMediaId={mediaId}
-        initialType={initialType}
-        title={label}
-      />
+      {open && (
+        <MediaPickerModal
+          open={open}
+          onClose={() => setOpen(false)}
+          onSelect={onSelect}
+          selectedMediaId={mediaId}
+          initialType={initialType}
+          title={label}
+        />
+      )}
     </>
   );
 }

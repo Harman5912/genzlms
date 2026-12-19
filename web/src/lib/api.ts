@@ -41,54 +41,116 @@ export async function apiRequest<T>(
     method?: string;
     body?: unknown;
     signal?: AbortSignal;
+    timeoutMs?: number;
   }
 ): Promise<T> {
-  const authHeaders = await getAuthHeaders();
-  const headers: Record<string, string> = {
-    ...authHeaders,
-  };
-  let body: BodyInit | undefined;
-  if (options?.body !== undefined) {
-    headers['Content-Type'] = 'application/json';
-    body = JSON.stringify(options.body);
-  }
+  const method = (options?.method || 'GET').toUpperCase();
+  const timeoutMs = options?.timeoutMs ?? 25_000;
+  const maxAttempts = method === 'GET' ? 2 : 1;
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: options?.method || 'GET',
-    headers,
-    body,
-    signal: options?.signal,
-  });
-
-  if (!res.ok) {
-    let code = 'API_ERROR';
-    let message = `Request failed (${res.status})`;
-    try {
-      const errJson = (await res.json()) as { error?: { code?: string; message?: string } };
-      if (errJson?.error?.code) code = errJson.error.code;
-      if (errJson?.error?.message) message = errJson.error.message;
-    } catch {
-      // Ignore JSON parse errors on non-JSON responses
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const authHeaders = await getAuthHeaders();
+    const headers: Record<string, string> = {
+      ...authHeaders,
+    };
+    let body: BodyInit | undefined;
+    if (options?.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(options.body);
     }
-    throw new ApiError(res.status, code, message);
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+    const onExternalAbort = () => controller.abort();
+    options?.signal?.addEventListener('abort', onExternalAbort, { once: true });
+
+    try {
+      const res = await fetch(`${API_BASE}${path}`, {
+        method,
+        headers,
+        body,
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        if (attempt < maxAttempts && [502, 503, 504].includes(res.status)) {
+          await new Promise((r) => setTimeout(r, 400 * attempt));
+          continue;
+        }
+        let code = 'API_ERROR';
+        let message = `Request failed (${res.status})`;
+        try {
+          const errJson = (await res.json()) as { error?: { code?: string; message?: string } };
+          if (errJson?.error?.code) code = errJson.error.code;
+          if (errJson?.error?.message) message = errJson.error.message;
+        } catch {
+          // Ignore JSON parse errors on non-JSON responses
+        }
+        throw new ApiError(res.status, code, message);
+      }
+
+      return (await res.json()) as T;
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      const isTimeout = err instanceof DOMException && err.name === 'AbortError';
+      if (attempt < maxAttempts && !options?.signal?.aborted) {
+        await new Promise((r) => setTimeout(r, 400 * attempt));
+        continue;
+      }
+      if (isTimeout) {
+        throw new ApiError(408, 'REQUEST_TIMEOUT', 'Request timed out. Please check your connection and retry.');
+      }
+      throw err;
+    } finally {
+      window.clearTimeout(timeoutId);
+      options?.signal?.removeEventListener('abort', onExternalAbort);
+    }
   }
 
-  return (await res.json()) as T;
+  throw new ApiError(500, 'API_ERROR', 'Request failed after retries.');
 }
+
+const thumbnailUrlCache = new Map<string, { url: string; expiresAt: number }>();
+const thumbnailInFlight = new Map<string, Promise<string>>();
 
 export async function getSecureMediaUrl(
   mediaId: string,
   mode: 'stream' | 'thumbnail' | 'download' = 'stream'
 ): Promise<string> {
-  const res = await apiRequest<{ streamUrl: string }>(`/media/${encodeURIComponent(mediaId)}/ticket`, {
-    method: 'POST',
-    body: { mode },
-  });
-  const baseOrigin = API_BASE.endsWith('/api') ? API_BASE.slice(0, -4) : API_BASE;
-  if (res.streamUrl.startsWith('/') && baseOrigin) {
-    return `${baseOrigin}${res.streamUrl}`;
+  // Cache short-lived thumbnail ticket URLs and deduplicate concurrent fetches
+  // so grids, cards, and pop-up pickers render thumbnails instantaneously.
+  if (mode === 'thumbnail') {
+    const cached = thumbnailUrlCache.get(mediaId);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.url;
+    }
+    const existing = thumbnailInFlight.get(mediaId);
+    if (existing) return existing;
   }
-  return res.streamUrl;
+
+  const fetchPromise = (async () => {
+    const res = await apiRequest<{ streamUrl: string }>(`/media/${encodeURIComponent(mediaId)}/ticket`, {
+      method: 'POST',
+      body: { mode },
+    });
+    const baseOrigin = API_BASE.endsWith('/api') ? API_BASE.slice(0, -4) : API_BASE;
+    const url = res.streamUrl.startsWith('/') && baseOrigin ? `${baseOrigin}${res.streamUrl}` : res.streamUrl;
+    if (mode === 'thumbnail') {
+      thumbnailUrlCache.set(mediaId, { url, expiresAt: Date.now() + 2 * 60_000 });
+    }
+    return url;
+  })();
+
+  if (mode === 'thumbnail') {
+    thumbnailInFlight.set(mediaId, fetchPromise);
+    try {
+      return await fetchPromise;
+    } finally {
+      thumbnailInFlight.delete(mediaId);
+    }
+  }
+
+  return fetchPromise;
 }
 
 export async function uploadFileResumable(params: {
