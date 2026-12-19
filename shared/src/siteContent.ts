@@ -60,9 +60,12 @@ export type CustomPageBlockType =
   | 'image'
   | 'graph'
   | 'structure'
+  | 'assignment'
   | 'links'
   | 'callout'
   | 'stats';
+
+export type AssignmentFileType = 'ppt' | 'pdf' | 'video' | 'image' | 'doc' | 'any';
 
 export interface CustomPageVideoItem {
   id: string;
@@ -126,6 +129,10 @@ export interface CustomPageBlock {
   links?: CustomPageLinkItem[];
   stats?: CustomPageStatItem[];
   videos?: CustomPageVideoItem[];
+  dueDate?: string;
+  maxPoints?: number;
+  allowTextAnswer?: boolean;
+  allowedFileTypes?: AssignmentFileType[];
 }
 
 export interface CustomLearnerPage {

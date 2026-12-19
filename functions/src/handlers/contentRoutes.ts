@@ -1,5 +1,6 @@
 import {
   Announcement,
+  AssignmentSubmission,
   Category,
   Course,
   CourseApplication,
@@ -761,6 +762,156 @@ contentRouter.post('/course-applications/:id/reject', async (req, res) => {
     });
 
     res.json({ ok: true, status: 'rejected' });
+  } catch (err) {
+    handleRouteError(res, err);
+  }
+});
+
+// -----------------------------------------------------------------------------
+// Assignments (Tasks with file uploads: PPT, PDF, Video, Screenshots, Docs)
+// -----------------------------------------------------------------------------
+
+const AssignmentSubmitSchema = z.object({
+  assignmentTitle: z.string().min(1).max(200),
+  pageSlug: z.string().max(120).default(''),
+  textAnswer: z.string().max(20000).optional(),
+  files: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(100),
+        fileName: z.string().min(1).max(240),
+        mimeType: z.string().max(150).default('application/octet-stream'),
+        sizeBytes: z.number().int().min(0).max(2 * 1024 * 1024 * 1024),
+        dataUrl: z.string().max(1_500_000).optional(), // inline storage for small files/screenshots/PDFs/PPTs
+        driveFileId: z.string().max(200).optional(),
+        mediaId: z.string().max(200).optional(),
+      })
+    )
+    .max(20)
+    .default([]),
+});
+
+contentRouter.post('/assignments/:assignmentId/submit', async (req, res) => {
+  try {
+    const actor = await authenticateRequest(req, { requiredPermission: 'lms:read_published' });
+    const parsed = AssignmentSubmitSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new HttpError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message || 'Invalid submission');
+    }
+
+    const { assignmentTitle, pageSlug, textAnswer, files } = parsed.data;
+    if (!textAnswer?.trim() && files.length === 0) {
+      throw new HttpError(400, 'EMPTY_SUBMISSION', 'Please provide a written answer or attach at least one file.');
+    }
+
+    const docId = `${req.params.assignmentId}__${actor.uid}`;
+    const ref = db.collection('assignmentSubmissions').doc(docId);
+    const existingSnap = await ref.get();
+    const nowIso = new Date().toISOString();
+
+    const submission: AssignmentSubmission = {
+      id: docId,
+      assignmentId: req.params.assignmentId,
+      assignmentTitle,
+      pageSlug,
+      uid: actor.uid,
+      userDisplayName: actor.profile?.displayName || actor.email,
+      userEmail: actor.email,
+      ...(textAnswer?.trim() ? { textAnswer: textAnswer.trim() } : {}),
+      files,
+      status: 'submitted',
+      submittedAt: existingSnap.exists
+        ? (existingSnap.data()?.submittedAt as string) || nowIso
+        : nowIso,
+      updatedAt: nowIso,
+    };
+
+    await ref.set(submission);
+
+    await recordAuditLog({
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      actorRole: actor.profile!.role,
+      action: 'assignment.submitted',
+      targetType: 'assignmentSubmission',
+      targetId: docId,
+      metadata: {
+        assignmentId: req.params.assignmentId,
+        assignmentTitle,
+        fileCount: files.length,
+      },
+    });
+
+    res.status(201).json({ submission });
+  } catch (err) {
+    handleRouteError(res, err);
+  }
+});
+
+contentRouter.get('/assignments/:assignmentId/submissions', async (req, res) => {
+  try {
+    const actor = await authenticateRequest(req, { requiredPermission: 'lms:read_published' });
+    const isManager = ['owner', 'admin', 'content_manager'].includes(actor.profile!.role);
+    const snap = isManager
+      ? await db
+          .collection('assignmentSubmissions')
+          .where('assignmentId', '==', req.params.assignmentId)
+          .get()
+      : await db
+          .collection('assignmentSubmissions')
+          .where('assignmentId', '==', req.params.assignmentId)
+          .where('uid', '==', actor.uid)
+          .get();
+
+    const submissions = snap.docs
+      .map((d) => d.data() as AssignmentSubmission)
+      .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+
+    res.json({ submissions });
+  } catch (err) {
+    handleRouteError(res, err);
+  }
+});
+
+contentRouter.patch('/assignment-submissions/:id/review', async (req, res) => {
+  try {
+    const actor = await authenticateRequest(req, { requiredPermission: 'courses:manage' });
+    const schema = z.object({
+      status: z.enum(['submitted', 'graded', 'needs_revision']),
+      grade: z.number().min(0).max(10000).optional(),
+      feedback: z.string().max(4000).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new HttpError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message || 'Invalid review');
+    }
+
+    const ref = db.collection('assignmentSubmissions').doc(req.params.id);
+    const snap = await ref.get();
+    if (!snap.exists) {
+      throw new HttpError(404, 'NOT_FOUND', 'Submission not found.');
+    }
+
+    const nowIso = new Date().toISOString();
+    const updates: Partial<AssignmentSubmission> = {
+      status: parsed.data.status,
+      ...(parsed.data.grade !== undefined ? { grade: parsed.data.grade } : {}),
+      ...(parsed.data.feedback !== undefined ? { feedback: parsed.data.feedback } : {}),
+      updatedAt: nowIso,
+    };
+    await ref.update(updates);
+
+    await recordAuditLog({
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      actorRole: actor.profile!.role,
+      action: 'assignment.reviewed',
+      targetType: 'assignmentSubmission',
+      targetId: req.params.id,
+      metadata: { status: parsed.data.status, grade: parsed.data.grade ?? null },
+    });
+
+    res.json({ ok: true, ...updates });
   } catch (err) {
     handleRouteError(res, err);
   }

@@ -4,12 +4,15 @@ import {
   AlertCircle,
   ArrowUpRight,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   FileText,
   Film,
   Image as ImageIcon,
   Info,
+  Layers,
   Link2,
   Paperclip,
   Play,
@@ -27,6 +30,7 @@ import { useSettings } from '../../contexts/SettingsContext';
 import { usePageAccess } from '../../hooks/usePageAccess';
 import { useMediaLibrary, usePublishedNodes, useRelationships } from '../../hooks/useLmsData';
 import { KnowledgeGraphCanvas } from '../../components/knowledge/KnowledgeGraphCanvas';
+import { AssignmentBlock } from '../../components/lms/AssignmentBlock';
 import {
   SecureDocumentViewer,
   SecureThumbnail,
@@ -178,6 +182,7 @@ function MediaSurface({
 function renderBlock(
   block: CustomPageBlock,
   ctx: {
+    pageSlug: string;
     mediaMap: Map<string, MediaItem>;
     nodes: ReturnType<typeof usePublishedNodes>['nodes'];
     relationships: ReturnType<typeof useRelationships>['relationships'];
@@ -186,6 +191,9 @@ function renderBlock(
   }
 ) {
   switch (block.type) {
+    case 'assignment':
+      return <AssignmentBlock key={block.id} block={block} pageSlug={ctx.pageSlug} />;
+
     case 'structure': {
       const items = block.items || [];
       const splitItems = items.filter((it) => (it.layout || 'split') === 'split');
@@ -690,12 +698,22 @@ export function CustomPage() {
   const { relationships } = useRelationships();
 
   const mediaMap = useMemo(() => new Map(media.map((m) => [m.id, m])), [media]);
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(() => new Set());
   const [activeVideoModal, setActiveVideoModal] = useState<{
     videos: CustomPageVideoItem[];
     index: number;
     sectionTitle: string;
   } | null>(null);
   const [structureModal, setStructureModal] = useState<StructureViewerState | null>(null);
+
+  const toggleSection = (id: string) => {
+    setExpandedSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   const page = (siteContent.navigation.customPages || []).find(
     (p) => p.slug === slug && p.enabled
@@ -750,17 +768,82 @@ export function CustomPage() {
       )}
 
       {blocks.length > 0 ? (
-        <div className="space-y-5">
-          {blocks.map((block) =>
-            renderBlock(block, {
-              mediaMap,
-              nodes,
-              relationships,
-              onOpenVideo: (videos, index, sectionTitle) =>
-                setActiveVideoModal({ videos, index, sectionTitle }),
-              onOpenStructure: (state) => setStructureModal(state),
-            })
-          )}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-[#F1EEF8]/55">
+              {blocks.length} section{blocks.length === 1 ? '' : 's'}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setExpandedSections(
+                  expandedSections.size === blocks.length
+                    ? new Set()
+                    : new Set(blocks.map((b) => b.id))
+                )
+              }
+              className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-medium text-[#A98BFF] hover:bg-white/[0.09] cursor-pointer"
+            >
+              {expandedSections.size === blocks.length ? 'Collapse All' : 'Expand All'}
+            </button>
+          </div>
+          {blocks.map((block, idx) => {
+            const isOpen = expandedSections.has(block.id);
+            const metaLabel =
+              block.type === 'structure'
+                ? `${(block.items || []).length} item${(block.items || []).length === 1 ? '' : 's'}`
+                : block.type === 'assignment'
+                  ? block.dueDate
+                    ? `Due ${block.dueDate}`
+                    : 'Assignment'
+                  : block.type === 'video_section'
+                    ? `${(block.videos || []).length} video${(block.videos || []).length === 1 ? '' : 's'}`
+                    : block.type;
+            return (
+              <div
+                key={block.id}
+                className="overflow-hidden rounded-2xl border border-[#7B42F6]/30 bg-[#080c1f]/80"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleSection(block.id)}
+                  className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-white/[0.04]"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    {isOpen ? (
+                      <ChevronDown className="h-5 w-5 shrink-0 text-[#1CB5FF]" />
+                    ) : (
+                      <ChevronRight className="h-5 w-5 shrink-0 text-[#F1EEF8]/55" />
+                    )}
+                    {block.type === 'assignment' ? (
+                      <ClipboardList className="h-4 w-4 shrink-0 text-amber-300" />
+                    ) : (
+                      <Layers className="h-4 w-4 shrink-0 text-[#1CB5FF]" />
+                    )}
+                    <span className="truncate font-display text-base font-bold text-[#F8F7FB]">
+                      {block.title || `Section ${idx + 1}`}
+                    </span>
+                  </div>
+                  <Badge variant={block.type === 'assignment' ? 'warning' : 'primary'}>
+                    {metaLabel}
+                  </Badge>
+                </button>
+                {isOpen && (
+                  <div className="border-t border-white/10 p-4 sm:p-5">
+                    {renderBlock(block, {
+                      pageSlug: page.slug,
+                      mediaMap,
+                      nodes,
+                      relationships,
+                      onOpenVideo: (videos, index, sectionTitle) =>
+                        setActiveVideoModal({ videos, index, sectionTitle }),
+                      onOpenStructure: (state) => setStructureModal(state),
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       ) : !page.body ? (
         <Card className="p-8 text-center text-xs text-[#F1EEF8]/55">

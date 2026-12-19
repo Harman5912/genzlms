@@ -5,7 +5,9 @@ import {
   ArrowUp,
   BarChart3,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
+  ClipboardList,
   FileText,
   Film,
   Image as ImageIcon,
@@ -19,6 +21,7 @@ import {
   Type,
 } from 'lucide-react';
 import {
+  AssignmentFileType,
   CustomPageAttachment,
   CustomPageAttachmentKind,
   CustomPageBlock,
@@ -27,6 +30,15 @@ import {
   CustomPageVideoItem,
   MediaItem,
 } from '@genz-lms/shared';
+
+const ASSIGNMENT_FILE_OPTIONS: Array<{ value: AssignmentFileType; label: string }> = [
+  { value: 'ppt', label: 'PPT / Slides' },
+  { value: 'pdf', label: 'PDF' },
+  { value: 'video', label: 'Video' },
+  { value: 'image', label: 'Screenshots / Images' },
+  { value: 'doc', label: 'Docs / Sheets' },
+  { value: 'any', label: 'Any File' },
+];
 import { useCategories, usePublishedNodes } from '../../hooks/useLmsData';
 import { MediaPickerButton } from '../media/MediaPickerModal';
 import { Button } from '../ui/Primitives';
@@ -111,6 +123,17 @@ function createEmptyBlock(type: CustomPageBlockType): CustomPageBlock {
         body: '',
         items: [createEmptyStructureItem(1)],
       };
+    case 'assignment':
+      return {
+        id,
+        type,
+        title: 'New Assignment',
+        body: '',
+        dueDate: '',
+        maxPoints: 100,
+        allowTextAnswer: true,
+        allowedFileTypes: ['ppt', 'pdf', 'video', 'image', 'doc'],
+      };
     case 'text':
       return { id, type, title: 'Section Heading', body: '' };
     case 'video_section':
@@ -158,6 +181,23 @@ export function CustomPageBlocksEditor({
   const { nodes } = usePublishedNodes(true);
   const categories = useCategories();
   const [showMoreTypes, setShowMoreTypes] = useState(false);
+  // Track which sections are expanded (all collapsed by default so pages stay clean & compact)
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+
+  const toggleExpand = (id: string) => {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const addBlock = (type: CustomPageBlockType) => {
+    const nb = createEmptyBlock(type);
+    onChange([...blocks, nb]);
+    setExpandedIds((prev) => new Set(prev).add(nb.id));
+  };
 
   const updateBlock = (idx: number, patch: Partial<CustomPageBlock>) => {
     onChange(blocks.map((b, i) => (i === idx ? { ...b, ...patch } : b)));
@@ -182,13 +222,36 @@ export function CustomPageBlocksEditor({
           Page Structures ({blocks.length})
         </span>
         <div className="flex flex-wrap items-center gap-2">
+          {blocks.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                setExpandedIds(
+                  expandedIds.size === blocks.length
+                    ? new Set()
+                    : new Set(blocks.map((b) => b.id))
+                )
+              }
+              className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] font-medium text-[#F1EEF8]/70 hover:bg-white/[0.08] cursor-pointer"
+            >
+              {expandedIds.size === blocks.length ? 'Collapse All' : 'Expand All'}
+            </button>
+          )}
           <Button
             type="button"
             variant="cyan"
             size="sm"
-            onClick={() => onChange([...blocks, createEmptyBlock('structure')])}
+            onClick={() => addBlock('structure')}
           >
-            <Plus className="h-3.5 w-3.5" /> Add Structure Section
+            <Plus className="h-3.5 w-3.5" /> Add Structure
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => addBlock('assignment')}
+          >
+            <ClipboardList className="h-3.5 w-3.5" /> Add Assignment
           </Button>
           <button
             type="button"
@@ -207,7 +270,7 @@ export function CustomPageBlocksEditor({
             <button
               key={type}
               type="button"
-              onClick={() => onChange([...blocks, createEmptyBlock(type)])}
+              onClick={() => addBlock(type)}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-[#F1EEF8]/85 transition hover:border-[#1CB5FF]/50 hover:bg-[#1CB5FF]/15 hover:text-[#1CB5FF]"
             >
               <Plus className="h-3 w-3" />
@@ -226,21 +289,46 @@ export function CustomPageBlocksEditor({
         <div className="space-y-4">
           {blocks.map((block, idx) => {
             const extraMeta = EXTRA_BLOCK_TYPES.find((t) => t.type === block.type);
-            const Icon = block.type === 'structure' ? Layers : extraMeta?.icon || FileText;
+            const Icon =
+              block.type === 'structure'
+                ? Layers
+                : block.type === 'assignment'
+                  ? ClipboardList
+                  : extraMeta?.icon || FileText;
             const blockLabel =
-              block.type === 'structure' ? 'Structure Section' : `${extraMeta?.label || block.type} Block`;
+              block.type === 'structure'
+                ? 'Structure'
+                : block.type === 'assignment'
+                  ? 'Assignment'
+                  : extraMeta?.label || block.type;
+            const isExpanded = expandedIds.has(block.id);
 
             return (
               <div
                 key={block.id}
-                className="space-y-3 rounded-2xl border border-[#7B42F6]/35 bg-[#080c1f]/80 p-4 text-xs shadow-lg"
+                className="rounded-2xl border border-[#7B42F6]/35 bg-[#080c1f]/80 text-xs shadow-lg overflow-hidden"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-display text-xs font-bold text-[#A98BFF]">
-                    <Icon className="h-4 w-4 text-[#1CB5FF]" />
-                    {blockLabel} #{idx + 1}
-                  </span>
-                  <div className="flex items-center gap-1">
+                <div className="flex items-center justify-between gap-2 px-4 py-3 hover:bg-white/[0.03]">
+                  <button
+                    type="button"
+                    onClick={() => toggleExpand(block.id)}
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+                  >
+                    {isExpanded ? (
+                      <ChevronDown className="h-4 w-4 shrink-0 text-[#1CB5FF]" />
+                    ) : (
+                      <ChevronRight className="h-4 w-4 shrink-0 text-[#F1EEF8]/55" />
+                    )}
+                    <Icon className="h-4 w-4 shrink-0 text-[#1CB5FF]" />
+                    <span className="truncate font-display text-xs font-bold text-[#F8F7FB]">
+                      {block.title || `${blockLabel} #${idx + 1}`}
+                    </span>
+                    <span className="shrink-0 rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-medium text-[#A98BFF]">
+                      {blockLabel}
+                      {block.type === 'structure' ? ` • ${(block.items || []).length} items` : ''}
+                    </span>
+                  </button>
+                  <div className="flex shrink-0 items-center gap-1">
                     <button
                       type="button"
                       disabled={idx === 0}
@@ -270,6 +358,8 @@ export function CustomPageBlocksEditor({
                   </div>
                 </div>
 
+                {isExpanded && (
+                  <div className="space-y-3 border-t border-white/10 p-4">
                 <input
                   type="text"
                   value={block.title || ''}
@@ -277,6 +367,80 @@ export function CustomPageBlocksEditor({
                   placeholder="Section heading..."
                   className="gz-input w-full rounded-xl px-3 py-2 text-xs font-semibold"
                 />
+
+                {block.type === 'assignment' && (
+                  <div className="space-y-3">
+                    <textarea
+                      rows={3}
+                      value={block.body || ''}
+                      onChange={(e) => updateBlock(idx, { body: e.target.value })}
+                      placeholder="Assignment task instructions, requirements, and grading guidelines..."
+                      className="gz-input w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      <div>
+                        <label className="mb-1 block text-[10px] text-[#F1EEF8]/60">Due Date (optional)</label>
+                        <input
+                          type="date"
+                          value={block.dueDate || ''}
+                          onChange={(e) => updateBlock(idx, { dueDate: e.target.value })}
+                          className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] text-[#F1EEF8]/60">Max Score (points)</label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={block.maxPoints ?? 100}
+                          onChange={(e) => updateBlock(idx, { maxPoints: Number(e.target.value) })}
+                          className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                        />
+                      </div>
+                      <label className="mt-4 flex cursor-pointer items-center gap-2 text-xs text-[#F1EEF8]/85">
+                        <input
+                          type="checkbox"
+                          checked={block.allowTextAnswer !== false}
+                          onChange={(e) => updateBlock(idx, { allowTextAnswer: e.target.checked })}
+                        />
+                        Allow written answer
+                      </label>
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-[#A98BFF]">
+                        Allowed Upload File Types
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {ASSIGNMENT_FILE_OPTIONS.map((opt) => {
+                          const list = block.allowedFileTypes || ['ppt', 'pdf', 'video', 'image', 'doc'];
+                          const checked = list.includes(opt.value);
+                          return (
+                            <label
+                              key={opt.value}
+                              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] transition ${
+                                checked
+                                  ? 'border-[#1CB5FF]/50 bg-[#1CB5FF]/15 text-[#1CB5FF]'
+                                  : 'border-white/10 bg-white/[0.03] text-[#F1EEF8]/70'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => {
+                                  const next = checked
+                                    ? list.filter((x) => x !== opt.value)
+                                    : [...list, opt.value];
+                                  updateBlock(idx, { allowedFileTypes: next });
+                                }}
+                              />
+                              <span>{opt.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* =================================================================
                     UNIFIED STRUCTURE SECTION (Videos, PPTs, PDFs, Images, Text, Links)
@@ -863,6 +1027,8 @@ export function CustomPageBlocksEditor({
                     >
                       <Plus className="h-3 w-3" /> Add Metric
                     </Button>
+                  </div>
+                )}
                   </div>
                 )}
               </div>

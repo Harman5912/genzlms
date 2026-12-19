@@ -225,6 +225,33 @@ export interface CourseApplication {
   updatedAt: string;
 }
 
+export interface AssignmentSubmissionFile {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  dataUrl?: string;
+  driveFileId?: string;
+  mediaId?: string;
+}
+
+export interface AssignmentSubmission {
+  id: string;
+  assignmentId: string;
+  assignmentTitle: string;
+  pageSlug: string;
+  uid: string;
+  userDisplayName: string;
+  userEmail: string;
+  textAnswer?: string;
+  files: AssignmentSubmissionFile[];
+  status: 'submitted' | 'graded' | 'needs_revision';
+  grade?: number;
+  feedback?: string;
+  submittedAt: string;
+  updatedAt: string;
+}
+
 export interface LearningPath {
   id: string;
   title: string;
