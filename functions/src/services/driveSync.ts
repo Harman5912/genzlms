@@ -216,6 +216,7 @@ export async function syncDriveRepository(params: {
         } else if (
           existing.fileName !== record.fileName ||
           existing.driveFolderId !== record.driveFolderId ||
+          existing.folderPath !== record.folderPath ||
           existing.driveModifiedTime !== record.driveModifiedTime ||
           existing.status === 'unavailable' ||
           existing.status === 'deleted'

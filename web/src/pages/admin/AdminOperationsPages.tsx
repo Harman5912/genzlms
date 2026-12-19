@@ -3,8 +3,11 @@ import { Link } from 'react-router-dom';
 import { collection, onSnapshot, orderBy, query } from 'firebase/firestore';
 import {
   CalendarClock,
+  ChevronRight,
   Copy,
   Edit3,
+  Folder,
+  FolderPlus,
   HardDrive,
   Plus,
   RefreshCw,
@@ -24,6 +27,11 @@ import {
 } from '@genz-lms/shared';
 import { useSettings } from '../../contexts/SettingsContext';
 import { useToast } from '../../contexts/ToastContext';
+import {
+  buildBreadcrumbsForPath,
+  findFolderNodeByPath,
+  useDriveFolderTree,
+} from '../../hooks/useDriveFolderTree';
 import {
   useAnnouncements,
   useCategories,
@@ -763,10 +771,74 @@ export function CoursesAndPathsManagerPage() {
 // =============================================================================
 export function AdminMediaGalleryPage() {
   const { media } = useMediaLibrary(true);
+  const { folderTree, loading: foldersLoading, refresh: refreshFolders } = useDriveFolderTree();
   const { pushToast } = useToast();
+  const [currentPath, setCurrentPath] = useState('/');
+  const [showAllFlat, setShowAllFlat] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
+  const [creatingFolder, setCreatingFolder] = useState(false);
   const [editing, setEditing] = useState<MediaItem | null>(null);
   const [desc, setDesc] = useState('');
   const [tagsText, setTagsText] = useState('');
+
+  const currentFolderNode = findFolderNodeByPath(folderTree, currentPath);
+  const breadcrumbs = buildBreadcrumbsForPath(currentPath, folderTree?.name || 'LMS Root');
+  const subfolders = currentFolderNode?.children || [];
+
+  const visibleMedia = showAllFlat
+    ? media
+    : media.filter((m) => m.folderPath === currentPath);
+
+  const countInFolder = (fp: string) =>
+    media.filter((m) => m.folderPath === fp || m.folderPath.startsWith(fp === '/' ? '/' : `${fp}/`)).length;
+
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      const res = await apiRequest<{
+        summary: { discovered: number; added: number; updated: number; markedUnavailable: number };
+      }>('/drive/sync', { method: 'POST', body: { fullRescan: true } });
+      await refreshFolders();
+      pushToast({
+        type: 'success',
+        title: 'Synced with Google Drive',
+        description: `Found ${res.summary.discovered} files (+${res.summary.added} added, ${res.summary.updated} updated, ${res.summary.markedUnavailable} unavailable).`,
+      });
+    } catch (err: unknown) {
+      pushToast({
+        type: 'error',
+        title: 'Sync failed',
+        description: err instanceof Error ? err.message : 'Unable to sync Drive.',
+      });
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleCreateFolder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const parentId = currentFolderNode?.id;
+    if (!parentId || !newFolderName.trim()) return;
+    setCreatingFolder(true);
+    try {
+      await apiRequest('/drive/create-folder', {
+        method: 'POST',
+        body: { name: newFolderName.trim(), parentId },
+      });
+      setNewFolderName('');
+      await refreshFolders();
+      pushToast({ type: 'success', title: 'Folder created in Drive' });
+    } catch (err: unknown) {
+      pushToast({
+        type: 'error',
+        title: 'Failed to create folder',
+        description: err instanceof Error ? err.message : 'Error.',
+      });
+    } finally {
+      setCreatingFolder(false);
+    }
+  };
 
   const openEdit = (m: MediaItem) => {
     setEditing(m);
@@ -800,8 +872,92 @@ export function AdminMediaGalleryPage() {
       <PageHeader
         eyebrow="Drive Inventory"
         title="Admin Media Gallery"
-        description="Inspect indexed Google Drive files, edit LMS metadata, or remove unavailable/deleted assets."
+        description="Browse Google Drive folders and files live, create subfolders, sync changes made in Drive, edit metadata, or remove assets."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => refreshFolders()} loading={foldersLoading}>
+              <RefreshCw className="h-3.5 w-3.5" /> Refresh Folders
+            </Button>
+            <Button size="sm" variant="cyan" onClick={handleSync} loading={syncing}>
+              <RefreshCw className="h-3.5 w-3.5" /> Sync from Drive
+            </Button>
+          </div>
+        }
       />
+
+      <Card className="space-y-4 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <nav className="flex flex-wrap items-center gap-1 text-xs" aria-label="Admin folder breadcrumbs">
+            {breadcrumbs.map((crumb, idx) => (
+              <React.Fragment key={crumb.path}>
+                {idx > 0 && <ChevronRight className="h-3.5 w-3.5 text-[#F1EEF8]/40" />}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAllFlat(false);
+                    setCurrentPath(crumb.path);
+                  }}
+                  className={`rounded-lg px-2 py-1 font-medium transition cursor-pointer ${
+                    !showAllFlat && idx === breadcrumbs.length - 1
+                      ? 'bg-[#1CB5FF]/15 text-[#1CB5FF]'
+                      : 'text-[#F1EEF8]/70 hover:bg-white/[0.06] hover:text-white'
+                  }`}
+                >
+                  {crumb.name}
+                </button>
+              </React.Fragment>
+            ))}
+          </nav>
+          <button
+            type="button"
+            onClick={() => setShowAllFlat((v) => !v)}
+            className="text-xs font-medium text-[#A98BFF] hover:underline cursor-pointer"
+          >
+            {showAllFlat ? 'Browse by folder' : `Show all files (${media.length})`}
+          </button>
+        </div>
+
+        {!showAllFlat && (
+          <>
+            {subfolders.length > 0 && (
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {subfolders.map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => setCurrentPath(sub.path)}
+                    className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-left transition hover:border-[#1CB5FF]/45 hover:bg-white/[0.07] cursor-pointer"
+                  >
+                    <Folder className="h-4 w-4 shrink-0 text-amber-400" />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-[#F8F7FB]">{sub.name}</p>
+                      <p className="text-[10px] text-[#F1EEF8]/50">
+                        {(sub.children?.length || 0) > 0 ? `${sub.children?.length} folders • ` : ''}
+                        {countInFolder(sub.path)} files
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {currentFolderNode && (
+              <form onSubmit={handleCreateFolder} className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
+                <input
+                  type="text"
+                  value={newFolderName}
+                  onChange={(e) => setNewFolderName(e.target.value)}
+                  placeholder={`New subfolder inside "${currentFolderNode.name}"...`}
+                  className="gz-input flex-1 rounded-xl px-3 py-1.5 text-xs"
+                />
+                <Button type="submit" size="sm" variant="outline" loading={creatingFolder}>
+                  <FolderPlus className="h-3.5 w-3.5" /> Create Folder
+                </Button>
+              </form>
+            )}
+          </>
+        )}
+      </Card>
 
       <Card className="overflow-x-auto">
         <table className="w-full text-left text-xs">
@@ -816,33 +972,41 @@ export function AdminMediaGalleryPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-white/10">
-            {media.map((m) => (
-              <tr key={m.id} className="hover:bg-white/[0.04]">
-                <td className="px-4 py-3 font-semibold text-[#F8F7FB]">{m.fileName}</td>
-                <td className="px-4 py-3 font-mono text-[11px] text-[#F1EEF8]/55">{m.driveFileId}</td>
-                <td className="px-4 py-3 font-mono text-[11px] text-[#F1EEF8]/70">{m.folderPath}</td>
-                <td className="px-4 py-3">
-                  <Badge variant={m.status === 'available' ? 'success' : 'danger'}>{m.status}</Badge>
-                </td>
-                <td className="px-4 py-3 font-mono text-[#1CB5FF]">{formatBytes(m.sizeBytes)}</td>
-                <td className="px-4 py-3 text-right space-x-2">
-                  <button
-                    type="button"
-                    onClick={() => openEdit(m)}
-                    className="text-[#1CB5FF] hover:underline cursor-pointer"
-                  >
-                    Edit Metadata
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(m)}
-                    className="text-rose-400 hover:underline cursor-pointer"
-                  >
-                    Delete
-                  </button>
+            {visibleMedia.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-8 text-center text-[#F1EEF8]/55">
+                  No files directly in this folder. Upload files or click <strong>Sync from Drive</strong> to pull updates.
                 </td>
               </tr>
-            ))}
+            ) : (
+              visibleMedia.map((m) => (
+                <tr key={m.id} className="hover:bg-white/[0.04]">
+                  <td className="px-4 py-3 font-semibold text-[#F8F7FB]">{m.fileName}</td>
+                  <td className="px-4 py-3 font-mono text-[11px] text-[#F1EEF8]/55">{m.driveFileId}</td>
+                  <td className="px-4 py-3 font-mono text-[11px] text-[#F1EEF8]/70">{m.folderPath}</td>
+                  <td className="px-4 py-3">
+                    <Badge variant={m.status === 'available' ? 'success' : 'danger'}>{m.status}</Badge>
+                  </td>
+                  <td className="px-4 py-3 font-mono text-[#1CB5FF]">{formatBytes(m.sizeBytes)}</td>
+                  <td className="px-4 py-3 text-right space-x-2">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(m)}
+                      className="text-[#1CB5FF] hover:underline cursor-pointer"
+                    >
+                      Edit Metadata
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(m)}
+                      className="text-rose-400 hover:underline cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </Card>

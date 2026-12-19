@@ -1,17 +1,27 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ChevronRight,
   Download,
   Folder,
   FolderKanban,
   Grid3X3,
   List,
+  RefreshCw,
   Search,
 } from 'lucide-react';
 import { MediaItem } from '@genz-lms/shared';
+import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
+import { useToast } from '../../contexts/ToastContext';
+import {
+  buildBreadcrumbsForPath,
+  findFolderNodeByPath,
+  flattenFolderPaths,
+  useDriveFolderTree,
+} from '../../hooks/useDriveFolderTree';
 import { useCategories, useMediaLibrary, usePublishedNodes } from '../../hooks/useLmsData';
-import { getSecureMediaUrl } from '../../lib/api';
+import { apiRequest, getSecureMediaUrl } from '../../lib/api';
 import { formatBytes, formatDate } from '../../lib/format';
 import {
   MediaTypeIcon,
@@ -23,9 +33,12 @@ import { ScrollReveal } from '../../components/effects/ScrollReveal';
 import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '../../components/ui/Primitives';
 
 export function MediaGalleryPage() {
+  const { can } = useAuth();
   const { siteContent } = useSettings();
+  const { pushToast } = useToast();
   const copy = siteContent.pages.gallery;
   const { media, loading } = useMediaLibrary(false);
+  const { folderTree, loading: foldersLoading, refresh: refreshFolders } = useDriveFolderTree();
   const { nodes } = usePublishedNodes(false);
   const categories = useCategories();
 
@@ -33,7 +46,9 @@ export function MediaGalleryPage() {
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
-  const [folderFilter, setFolderFilter] = useState('all');
+  const [folderFilter, setFolderFilter] = useState('/');
+  const [showAllFolders, setShowAllFolders] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [sortBy, setSortBy] = useState<'modified' | 'created' | 'name'>('modified');
   const [pageSize, setPageSize] = useState(18);
   const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
@@ -41,19 +56,63 @@ export function MediaGalleryPage() {
   const nodeMap = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
 
   const folderPaths = useMemo(() => {
-    const set = new Set<string>();
+    const set = new Set<string>(flattenFolderPaths(folderTree));
     media.forEach((m) => {
       if (m.folderPath) set.add(m.folderPath);
     });
     return Array.from(set).sort();
-  }, [media]);
+  }, [media, folderTree]);
+
+  const currentFolderNode = useMemo(
+    () => findFolderNodeByPath(folderTree, folderFilter),
+    [folderTree, folderFilter]
+  );
+
+  const visibleSubfolders = useMemo(() => {
+    if (showAllFolders || search.trim()) return [];
+    if (currentFolderNode?.children?.length) {
+      return currentFolderNode.children;
+    }
+    return [];
+  }, [currentFolderNode, showAllFolders, search]);
+
+  const breadcrumbs = useMemo(
+    () => buildBreadcrumbsForPath(folderFilter, folderTree?.name || 'LMS Root'),
+    [folderFilter, folderTree?.name]
+  );
+
+  const countItemsInFolder = (fp: string) =>
+    media.filter((m) => m.folderPath === fp || m.folderPath.startsWith(fp === '/' ? '/' : `${fp}/`)).length;
+
+  const handleSyncDrive = async () => {
+    setSyncing(true);
+    try {
+      const res = await apiRequest<{
+        summary: { discovered: number; added: number; updated: number; markedUnavailable: number };
+      }>('/drive/sync', { method: 'POST', body: { fullRescan: true } });
+      await refreshFolders();
+      pushToast({
+        type: 'success',
+        title: 'Synced with Google Drive',
+        description: `Found ${res.summary.discovered} files (+${res.summary.added} added, ${res.summary.updated} updated).`,
+      });
+    } catch (err: unknown) {
+      pushToast({
+        type: 'error',
+        title: 'Sync failed',
+        description: err instanceof Error ? err.message : 'Unable to sync Drive.',
+      });
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = media.filter((m) => {
       if (typeFilter !== 'all' && m.mediaType !== typeFilter) return false;
       if (categoryFilter !== 'all' && m.categoryId !== categoryFilter) return false;
-      if (folderFilter !== 'all' && m.folderPath !== folderFilter) return false;
+      if (!showAllFolders && !q && m.folderPath !== folderFilter) return false;
       if (q) {
         const hay = `${m.fileName} ${m.description} ${m.folderPath} ${m.tags.join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -66,7 +125,7 @@ export function MediaGalleryPage() {
       if (sortBy === 'created') return b.createdAt.localeCompare(a.createdAt);
       return (b.driveModifiedTime || b.updatedAt).localeCompare(a.driveModifiedTime || a.updatedAt);
     });
-  }, [media, typeFilter, categoryFilter, folderFilter, search, sortBy]);
+  }, [media, typeFilter, categoryFilter, folderFilter, showAllFolders, search, sortBy]);
 
   const visibleItems = filtered.slice(0, pageSize);
 
@@ -82,27 +141,42 @@ export function MediaGalleryPage() {
         title={copy.title}
         description={copy.description}
         actions={
-          <div className="flex items-center rounded-xl border border-white/15 bg-[#080c1f]/80 p-1">
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              className={`rounded-lg p-1.5 cursor-pointer ${
-                viewMode === 'grid' ? 'bg-[#1CB5FF]/20 text-[#1CB5FF]' : 'text-[#F1EEF8]/60 hover:text-white'
-              }`}
-              aria-label="Grid view"
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => refreshFolders()}
+              loading={foldersLoading}
             >
-              <Grid3X3 className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              className={`rounded-lg p-1.5 cursor-pointer ${
-                viewMode === 'list' ? 'bg-[#1CB5FF]/20 text-[#1CB5FF]' : 'text-[#F1EEF8]/60 hover:text-white'
-              }`}
-              aria-label="List view"
-            >
-              <List className="h-4 w-4" />
-            </button>
+              <RefreshCw className="h-3.5 w-3.5" /> Refresh Folders
+            </Button>
+            {can('media:sync') && (
+              <Button size="sm" variant="cyan" onClick={handleSyncDrive} loading={syncing}>
+                <RefreshCw className="h-3.5 w-3.5" /> Sync from Drive
+              </Button>
+            )}
+            <div className="flex items-center rounded-xl border border-white/15 bg-[#080c1f]/80 p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`rounded-lg p-1.5 cursor-pointer ${
+                  viewMode === 'grid' ? 'bg-[#1CB5FF]/20 text-[#1CB5FF]' : 'text-[#F1EEF8]/60 hover:text-white'
+                }`}
+                aria-label="Grid view"
+              >
+                <Grid3X3 className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`rounded-lg p-1.5 cursor-pointer ${
+                  viewMode === 'list' ? 'bg-[#1CB5FF]/20 text-[#1CB5FF]' : 'text-[#F1EEF8]/60 hover:text-white'
+                }`}
+                aria-label="List view"
+              >
+                <List className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         }
       />
@@ -136,11 +210,18 @@ export function MediaGalleryPage() {
           </select>
 
           <select
-            value={folderFilter}
-            onChange={(e) => setFolderFilter(e.target.value)}
+            value={showAllFolders ? '__ALL__' : folderFilter}
+            onChange={(e) => {
+              if (e.target.value === '__ALL__') {
+                setShowAllFolders(true);
+              } else {
+                setShowAllFolders(false);
+                setFolderFilter(e.target.value);
+              }
+            }}
             className="gz-input rounded-xl px-3 py-2 text-xs"
           >
-            <option value="all">All Drive Folders</option>
+            <option value="__ALL__">All Files (Flatten Folders)</option>
             {folderPaths.map((fp) => (
               <option key={fp} value={fp}>
                 {fp}
@@ -190,6 +271,69 @@ export function MediaGalleryPage() {
         )}
       </Card>
 
+      {/* Live Drive Folder Navigation */}
+      {!showAllFolders && !search.trim() && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <nav className="flex flex-wrap items-center gap-1 text-xs" aria-label="Folder breadcrumbs">
+              {breadcrumbs.map((crumb, idx) => (
+                <React.Fragment key={crumb.path}>
+                  {idx > 0 && <ChevronRight className="h-3.5 w-3.5 text-[#F1EEF8]/40" />}
+                  <button
+                    type="button"
+                    onClick={() => setFolderFilter(crumb.path)}
+                    className={`rounded-lg px-2 py-1 font-medium transition cursor-pointer ${
+                      idx === breadcrumbs.length - 1
+                        ? 'bg-[#1CB5FF]/15 text-[#1CB5FF]'
+                        : 'text-[#F1EEF8]/70 hover:bg-white/[0.06] hover:text-white'
+                    }`}
+                  >
+                    {crumb.name}
+                  </button>
+                </React.Fragment>
+              ))}
+            </nav>
+            <button
+              type="button"
+              onClick={() => setShowAllFolders(true)}
+              className="text-[11px] font-medium text-[#A98BFF] hover:underline cursor-pointer"
+            >
+              Show all files flat
+            </button>
+          </div>
+
+          {visibleSubfolders.length > 0 && (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {visibleSubfolders.map((sub) => {
+                const count = countItemsInFolder(sub.path);
+                const subCount = sub.children?.length || 0;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => setFolderFilter(sub.path)}
+                    className="gz-glow-card flex items-center gap-3 rounded-2xl p-4 text-left transition hover:border-[#1CB5FF]/45 hover:bg-white/[0.07] cursor-pointer"
+                  >
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-500/15 text-amber-300">
+                      <Folder className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate font-display text-sm font-bold text-[#F8F7FB]">
+                        {sub.name}
+                      </p>
+                      <p className="text-[11px] text-[#F1EEF8]/55">
+                        {subCount > 0 ? `${subCount} folder${subCount === 1 ? '' : 's'} • ` : ''}
+                        {count} file{count === 1 ? '' : 's'}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -197,14 +341,20 @@ export function MediaGalleryPage() {
           ))}
         </div>
       ) : visibleItems.length === 0 ? (
-        <EmptyState
-          icon={<FolderKanban className="h-6 w-6" />}
-          title={copy.emptyTitle || 'No media items found'}
-          description={
-            copy.emptyDescription ||
-            'Connect Google Drive and sync or upload media through the Admin Panel to populate the gallery.'
-          }
-        />
+        visibleSubfolders.length === 0 ? (
+          <EmptyState
+            icon={<FolderKanban className="h-6 w-6" />}
+            title={copy.emptyTitle || 'No media items in this folder'}
+            description={
+              copy.emptyDescription ||
+              'Upload files to this folder or click Sync from Drive to pull updates made directly in Google Drive.'
+            }
+          />
+        ) : (
+          <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-xs text-[#F1EEF8]/50">
+            No files directly in this folder — open any subfolder above to view its content.
+          </p>
+        )
       ) : viewMode === 'grid' ? (
         <ScrollReveal initialVisible>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
