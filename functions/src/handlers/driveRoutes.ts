@@ -226,11 +226,35 @@ driveRouter.post('/create-recommended-folders', async (req, res) => {
   try {
     const actor = await authenticateRequest(req, { requiredPermission: 'drive:configure_folders' });
     const status = await getDriveIntegrationStatus();
-    if (!status.rootFolderId) {
-      throw new HttpError(400, 'DRIVE_ROOT_NOT_CONFIGURED', 'Configure the root Drive folder first.');
+    let rootFolderId = status.rootFolderId;
+
+    // Verify existing rootFolderId belongs to / is accessible by the currently connected Drive account.
+    if (rootFolderId) {
+      try {
+        await getDriveFileMetadata(rootFolderId);
+      } catch {
+        rootFolderId = '';
+      }
     }
 
-    const result = await ensureRecommendedDriveFolders(status.rootFolderId);
+    // If missing or stale (from a previous Google account), auto-create & select default root folder.
+    if (!rootFolderId) {
+      const provisioned = await ensureDefaultRootAndTopFolders();
+      rootFolderId = provisioned.rootFolderId;
+      await db.doc('integrations/google_drive').set(
+        {
+          rootFolderId: provisioned.rootFolderId,
+          rootFolderName: provisioned.rootFolderName,
+          recursiveSyncEnabled: true,
+          lastError: '',
+          updatedAt: new Date().toISOString(),
+          updatedBy: actor.uid,
+        },
+        { merge: true }
+      );
+    }
+
+    const result = await ensureRecommendedDriveFolders(rootFolderId);
 
     await recordAuditLog({
       actorUid: actor.uid,
@@ -239,7 +263,7 @@ driveRouter.post('/create-recommended-folders', async (req, res) => {
       action: 'drive.recommended_folders_initialized',
       targetType: 'integration',
       targetId: 'google_drive',
-      metadata: { createdCount: result.created.length },
+      metadata: { rootFolderId, createdCount: result.created.length },
     });
 
     res.json(result);

@@ -107,37 +107,72 @@ export async function ensureRecommendedDriveFolders(
   const created: string[] = [];
   const existing: string[] = [];
 
-  async function ensureChildFolder(parentId: string, folderName: string): Promise<string> {
-    const children = await listDriveFolders(parentId);
-    const match = children.find((f) => f.name.toLowerCase() === folderName.toLowerCase());
-    if (match) {
-      existing.push(folderName);
-      return match.id;
+  const rootMeta = await getDriveFileMetadata(rootFolderId);
+
+  // Build unique folder paths grouped by depth so we list each parent once and create siblings in parallel.
+  const allPathsSet = new Set<string>();
+  for (const relPath of RECOMMENDED_DRIVE_STRUCTURE.children || []) {
+    const segments = relPath.split('/').filter(Boolean);
+    let current = '';
+    for (const seg of segments) {
+      current = current ? `${current}/${seg}` : seg;
+      allPathsSet.add(current);
     }
-    const createdFolder = await createDriveFolder(folderName, parentId);
-    created.push(folderName);
-    return createdFolder.id;
   }
 
-  const rootMeta = await getDriveFileMetadata(rootFolderId);
+  const byDepth = new Map<number, string[]>();
+  for (const p of allPathsSet) {
+    const depth = p.split('/').length;
+    const list = byDepth.get(depth) || [];
+    list.push(p);
+    byDepth.set(depth, list);
+  }
+
   const pathToId = new Map<string, string>();
   pathToId.set('', rootFolderId);
 
-  for (const relPath of RECOMMENDED_DRIVE_STRUCTURE.children || []) {
-    const segments = relPath.split('/').filter(Boolean);
-    let currentPath = '';
-    let parentId = rootFolderId;
+  const childrenCache = new Map<string, DriveApiFile[]>();
+  async function getCachedChildren(parentId: string): Promise<DriveApiFile[]> {
+    const cached = childrenCache.get(parentId);
+    if (cached) return cached;
+    const list = await listDriveFolders(parentId);
+    childrenCache.set(parentId, list);
+    return list;
+  }
 
-    for (const seg of segments) {
-      currentPath = currentPath ? `${currentPath}/${seg}` : seg;
-      const cachedId = pathToId.get(currentPath);
-      if (cachedId) {
-        parentId = cachedId;
-      } else {
-        parentId = await ensureChildFolder(parentId, seg);
-        pathToId.set(currentPath, parentId);
-      }
-    }
+  const maxDepth = Math.max(0, ...Array.from(byDepth.keys()));
+  for (let depth = 1; depth <= maxDepth; depth++) {
+    const pathsAtDepth = byDepth.get(depth) || [];
+    // Group by parent path so each parent's children are listed only once
+    const uniqueParentIds = Array.from(
+      new Set(
+        pathsAtDepth.map((p) => {
+          const parentPath = p.split('/').slice(0, -1).join('/');
+          return pathToId.get(parentPath)!;
+        })
+      )
+    );
+    await Promise.all(uniqueParentIds.map((pid) => getCachedChildren(pid)));
+
+    await Promise.all(
+      pathsAtDepth.map(async (relPath) => {
+        const parts = relPath.split('/');
+        const folderName = parts[parts.length - 1];
+        const parentPath = parts.slice(0, -1).join('/');
+        const parentId = pathToId.get(parentPath)!;
+        const siblings = childrenCache.get(parentId) || [];
+        const match = siblings.find((f) => f.name.toLowerCase() === folderName.toLowerCase());
+        if (match) {
+          existing.push(relPath);
+          pathToId.set(relPath, match.id);
+        } else {
+          const createdFolder = await createDriveFolder(folderName, parentId);
+          created.push(relPath);
+          pathToId.set(relPath, createdFolder.id);
+          siblings.push(createdFolder);
+        }
+      })
+    );
   }
 
   const folderTree = await buildDriveFolderTree(rootFolderId, rootMeta.name, '/');
@@ -204,12 +239,15 @@ export async function buildDriveFolderTree(
   if (depth >= 4) return node;
 
   const subfolders = await listDriveFolders(folderId);
-  for (const sub of subfolders) {
-    const childPath = currentPath === '/' ? `/${sub.name}` : `${currentPath}/${sub.name}`;
-    const childNode = await buildDriveFolderTree(sub.id, sub.name, childPath, depth + 1);
-    childNode.parentId = folderId;
-    node.children?.push(childNode);
-  }
+  const childNodes = await Promise.all(
+    subfolders.map(async (sub) => {
+      const childPath = currentPath === '/' ? `/${sub.name}` : `${currentPath}/${sub.name}`;
+      const childNode = await buildDriveFolderTree(sub.id, sub.name, childPath, depth + 1);
+      childNode.parentId = folderId;
+      return childNode;
+    })
+  );
+  node.children = childNodes;
   return node;
 }
 

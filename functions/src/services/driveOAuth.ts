@@ -119,6 +119,11 @@ export async function completeDriveOAuthCallback(params: {
 
   const existingSnap = await db.doc(INTEGRATION_DOC).get();
   const existing = existingSnap.exists ? (existingSnap.data() as DriveIntegrationStatus) : null;
+  const accountChanged = Boolean(
+    existing?.connectedEmail &&
+      connectedEmail &&
+      existing.connectedEmail.toLowerCase() !== connectedEmail.toLowerCase()
+  );
 
   const nowIso = new Date().toISOString();
   const statusPayload: DriveIntegrationStatus = {
@@ -127,15 +132,15 @@ export async function completeDriveOAuthCallback(params: {
     connectionState: 'connected',
     connectedEmail,
     connectedAccountName,
-    rootFolderId: existing?.rootFolderId,
-    rootFolderName: existing?.rootFolderName,
+    rootFolderId: accountChanged ? '' : existing?.rootFolderId,
+    rootFolderName: accountChanged ? '' : existing?.rootFolderName,
     recursiveSyncEnabled: existing?.recursiveSyncEnabled ?? true,
     oauthScope: DRIVE_OAUTH_SCOPES.join(' '),
-    lastSyncAt: existing?.lastSyncAt,
-    lastSyncStatus: existing?.lastSyncStatus,
-    lastSyncSummary: existing?.lastSyncSummary,
+    lastSyncAt: accountChanged ? undefined : existing?.lastSyncAt,
+    lastSyncStatus: accountChanged ? undefined : existing?.lastSyncStatus,
+    lastSyncSummary: accountChanged ? undefined : existing?.lastSyncSummary,
     lastError: '',
-    changesPageToken: existing?.changesPageToken,
+    changesPageToken: accountChanged ? '' : existing?.changesPageToken,
     updatedAt: nowIso,
     updatedBy: stateData.actorUid,
   };
@@ -143,14 +148,15 @@ export async function completeDriveOAuthCallback(params: {
   await db.doc(INTEGRATION_DOC).set(statusPayload, { merge: true });
 
   // Automatically create/select the default "GEN Z SCHOOL LMS" folder + top-level media folders
-  // on first connection if no root folder is configured yet.
-  if (!existing?.rootFolderId) {
+  // on first connection OR when switching to a different Google account.
+  if (!statusPayload.rootFolderId) {
     try {
       const provisioned = await ensureDefaultRootAndTopFolders();
       await db.doc(INTEGRATION_DOC).set(
         {
           rootFolderId: provisioned.rootFolderId,
           rootFolderName: provisioned.rootFolderName,
+          lastError: '',
           updatedAt: new Date().toISOString(),
         },
         { merge: true }
@@ -165,7 +171,15 @@ export async function completeDriveOAuthCallback(params: {
         metadata: provisioned,
       });
     } catch (autoErr) {
+      const errMsg = autoErr instanceof Error ? autoErr.message : 'Auto-provisioning failed';
       console.error('Auto-provisioning default Drive folder failed (can configure manually):', autoErr);
+      await db.doc(INTEGRATION_DOC).set(
+        {
+          lastError: `Connected, but auto-creating root folder failed: ${errMsg}`,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
     }
   }
 
@@ -258,6 +272,8 @@ export async function disconnectDriveIntegration(params: {
       connectionState: 'disconnected',
       connectedEmail: '',
       connectedAccountName: '',
+      rootFolderId: '',
+      rootFolderName: '',
       lastError: '',
       changesPageToken: '',
       updatedAt: new Date().toISOString(),

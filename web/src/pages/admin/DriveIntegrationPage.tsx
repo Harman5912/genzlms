@@ -435,7 +435,7 @@ export function DriveIntegrationPage() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {status?.connected && !status.rootFolderId && can('drive:configure_folders') && (
+              {status?.connected && can('drive:configure_folders') && (
                 <Button size="sm" variant="cyan" loading={busyAction === 'autosetup'} onClick={handleAutoSetup}>
                   <FolderPlus className="h-4 w-4" /> Auto-Create &amp; Select LMS Folder
                 </Button>
@@ -451,7 +451,7 @@ export function DriveIntegrationPage() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={!status?.rootFolderId || !can('drive:configure_folders')}
+                disabled={!status?.connected || !can('drive:configure_folders')}
                 loading={busyAction === 'recommended'}
                 onClick={handleCreateRecommended}
               >
