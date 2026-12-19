@@ -74,11 +74,28 @@ export interface CustomPageVideoItem {
   duration?: string;
 }
 
+export type CustomPageAttachmentKind = 'video' | 'pdf' | 'ppt' | 'image' | 'doc' | 'link';
+
+export interface CustomPageAttachment {
+  id: string;
+  label: string;
+  kind: CustomPageAttachmentKind;
+  mediaId?: string;
+  url?: string;
+}
+
 export interface CustomPageStructureItem {
   id: string;
   title: string;
   description: string;
+  body?: string;
   linkTo?: string;
+  mediaId?: string;
+  mediaType?: CustomPageAttachmentKind;
+  url?: string;
+  duration?: string;
+  layout?: 'card' | 'split' | 'stacked';
+  attachments?: CustomPageAttachment[];
 }
 
 export interface CustomPageLinkItem {

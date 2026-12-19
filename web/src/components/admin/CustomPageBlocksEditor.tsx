@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   AlertCircle,
   ArrowDown,
   ArrowUp,
   BarChart3,
+  ChevronDown,
+  ChevronUp,
   FileText,
   Film,
   Image as ImageIcon,
@@ -11,34 +13,80 @@ import {
   Link2,
   ListVideo,
   Network,
+  Paperclip,
   Plus,
   Trash2,
   Type,
 } from 'lucide-react';
 import {
+  CustomPageAttachment,
+  CustomPageAttachmentKind,
   CustomPageBlock,
   CustomPageBlockType,
+  CustomPageStructureItem,
   CustomPageVideoItem,
+  MediaItem,
 } from '@genz-lms/shared';
-import { useCategories, useMediaLibrary, usePublishedNodes } from '../../hooks/useLmsData';
+import { useCategories, usePublishedNodes } from '../../hooks/useLmsData';
+import { MediaPickerButton } from '../media/MediaPickerModal';
 import { Button } from '../ui/Primitives';
 
-const BLOCK_TYPES: Array<{
+const EXTRA_BLOCK_TYPES: Array<{
   type: CustomPageBlockType;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
+  { type: 'graph', label: 'Graph Subset', icon: Network },
   { type: 'text', label: 'Text', icon: Type },
   { type: 'video_section', label: 'Video Section', icon: ListVideo },
   { type: 'video', label: 'Single Video', icon: Film },
   { type: 'pdf', label: 'PDF', icon: FileText },
   { type: 'image', label: 'Image', icon: ImageIcon },
-  { type: 'graph', label: 'Graph Subset', icon: Network },
-  { type: 'structure', label: 'Structure', icon: Layers },
   { type: 'links', label: 'Links', icon: Link2 },
   { type: 'callout', label: 'Callout', icon: AlertCircle },
   { type: 'stats', label: 'Stats', icon: BarChart3 },
 ];
+
+const KIND_OPTIONS: Array<{ value: CustomPageAttachmentKind; label: string }> = [
+  { value: 'video', label: 'Video' },
+  { value: 'ppt', label: 'PPT / Slides' },
+  { value: 'pdf', label: 'PDF' },
+  { value: 'image', label: 'Image' },
+  { value: 'doc', label: 'Document' },
+  { value: 'link', label: 'Link' },
+];
+
+function mediaTypeToKind(mt: MediaItem['mediaType']): CustomPageAttachmentKind {
+  if (mt === 'video') return 'video';
+  if (mt === 'pdf') return 'pdf';
+  if (mt === 'presentation') return 'ppt';
+  if (mt === 'image') return 'image';
+  return 'doc';
+}
+
+function createEmptyStructureItem(num = 1): CustomPageStructureItem {
+  return {
+    id: `it_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    title: `Item ${num}`,
+    description: '',
+    body: '',
+    layout: 'split',
+    mediaId: '',
+    url: '',
+    duration: '',
+    attachments: [],
+  };
+}
+
+function createEmptyAttachment(): CustomPageAttachment {
+  return {
+    id: `att_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    label: 'Resource',
+    kind: 'pdf',
+    mediaId: '',
+    url: '',
+  };
+}
 
 function createEmptyVideoItem(num = 1): CustomPageVideoItem {
   return {
@@ -55,13 +103,21 @@ function createEmptyVideoItem(num = 1): CustomPageVideoItem {
 function createEmptyBlock(type: CustomPageBlockType): CustomPageBlock {
   const id = `blk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   switch (type) {
+    case 'structure':
+      return {
+        id,
+        type,
+        title: 'New Structure Section',
+        body: '',
+        items: [createEmptyStructureItem(1)],
+      };
     case 'text':
       return { id, type, title: 'Section Heading', body: '' };
     case 'video_section':
       return {
         id,
         type,
-        title: 'Section 1: Videos',
+        title: 'Video Section',
         body: '',
         videos: [createEmptyVideoItem(1)],
       };
@@ -73,13 +129,6 @@ function createEmptyBlock(type: CustomPageBlockType): CustomPageBlock {
       return { id, type, title: 'Image', mediaId: '', url: '', caption: '' };
     case 'graph':
       return { id, type, title: 'Knowledge Graph Subset', nodeIds: [], categoryId: '' };
-    case 'structure':
-      return {
-        id,
-        type,
-        title: 'Structured Overview',
-        items: [{ id: `it_${Date.now()}`, title: 'Step 1', description: '', linkTo: '' }],
-      };
     case 'links':
       return {
         id,
@@ -106,13 +155,9 @@ export function CustomPageBlocksEditor({
   blocks: CustomPageBlock[];
   onChange: (next: CustomPageBlock[]) => void;
 }) {
-  const { media } = useMediaLibrary(true);
   const { nodes } = usePublishedNodes(true);
   const categories = useCategories();
-
-  const videoMedia = media.filter((m) => m.mediaType === 'video');
-  const pdfMedia = media.filter((m) => m.mediaType === 'pdf');
-  const imageMedia = media.filter((m) => m.mediaType === 'image');
+  const [showMoreTypes, setShowMoreTypes] = useState(false);
 
   const updateBlock = (idx: number, patch: Partial<CustomPageBlock>) => {
     onChange(blocks.map((b, i) => (i === idx ? { ...b, ...patch } : b)));
@@ -134,45 +179,66 @@ export function CustomPageBlocksEditor({
     <div className="space-y-3 border-t border-white/10 pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] font-bold uppercase tracking-wider text-[#1CB5FF]">
-          Page Builder Blocks ({blocks.length})
+          Page Structures ({blocks.length})
         </span>
-      </div>
-
-      {/* Add Block Palette */}
-      <div className="flex flex-wrap gap-1.5">
-        {BLOCK_TYPES.map(({ type, label, icon: Icon }) => (
-          <button
-            key={type}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
             type="button"
-            onClick={() => onChange([...blocks, createEmptyBlock(type)])}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-[#F1EEF8]/85 transition hover:border-[#1CB5FF]/50 hover:bg-[#1CB5FF]/15 hover:text-[#1CB5FF]"
+            variant="cyan"
+            size="sm"
+            onClick={() => onChange([...blocks, createEmptyBlock('structure')])}
           >
-            <Plus className="h-3 w-3" />
-            <Icon className="h-3 w-3" />
-            {label}
+            <Plus className="h-3.5 w-3.5" /> Add Structure Section
+          </Button>
+          <button
+            type="button"
+            onClick={() => setShowMoreTypes((v) => !v)}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-[#F1EEF8]/80 hover:bg-white/[0.1]"
+          >
+            More blocks
+            {showMoreTypes ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
           </button>
-        ))}
+        </div>
       </div>
 
-      {/* Existing Blocks */}
+      {showMoreTypes && (
+        <div className="flex flex-wrap gap-1.5 rounded-xl border border-white/10 bg-black/30 p-2.5">
+          {EXTRA_BLOCK_TYPES.map(({ type, label, icon: Icon }) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => onChange([...blocks, createEmptyBlock(type)])}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-[#F1EEF8]/85 transition hover:border-[#1CB5FF]/50 hover:bg-[#1CB5FF]/15 hover:text-[#1CB5FF]"
+            >
+              <Plus className="h-3 w-3" />
+              <Icon className="h-3 w-3" />
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {blocks.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-white/15 p-4 text-center text-[11px] text-[#F1EEF8]/50">
-          No blocks added yet. Click any block type above (Text, Video, PDF, Image, Graph Subset, Structure, Links, Callout, or Stats) to design this page.
-        </p>
+        <div className="rounded-xl border border-dashed border-white/15 p-5 text-center text-xs text-[#F1EEF8]/55">
+          Click <strong className="text-[#1CB5FF]">+ Add Structure Section</strong> to build rich sections containing videos, PPTs, PDFs, images, descriptions, transcripts, and linked attachments.
+        </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {blocks.map((block, idx) => {
-            const meta = BLOCK_TYPES.find((t) => t.type === block.type);
-            const Icon = meta?.icon || FileText;
+            const extraMeta = EXTRA_BLOCK_TYPES.find((t) => t.type === block.type);
+            const Icon = block.type === 'structure' ? Layers : extraMeta?.icon || FileText;
+            const blockLabel =
+              block.type === 'structure' ? 'Structure Section' : `${extraMeta?.label || block.type} Block`;
+
             return (
               <div
                 key={block.id}
-                className="space-y-2.5 rounded-xl border border-[#7B42F6]/30 bg-[#080c1f]/75 p-3.5 text-xs"
+                className="space-y-3 rounded-2xl border border-[#7B42F6]/35 bg-[#080c1f]/80 p-4 text-xs shadow-lg"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#A98BFF]">
-                    <Icon className="h-3.5 w-3.5" />
-                    {meta?.label || block.type} Block
+                  <span className="inline-flex items-center gap-1.5 font-display text-xs font-bold text-[#A98BFF]">
+                    <Icon className="h-4 w-4 text-[#1CB5FF]" />
+                    {blockLabel} #{idx + 1}
                   </span>
                   <div className="flex items-center gap-1">
                     <button
@@ -197,7 +263,7 @@ export function CustomPageBlocksEditor({
                       type="button"
                       onClick={() => removeBlock(idx)}
                       className="rounded p-1 text-rose-400 hover:bg-rose-500/15 cursor-pointer"
-                      title="Remove Block"
+                      title="Remove Section"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -208,9 +274,289 @@ export function CustomPageBlocksEditor({
                   type="text"
                   value={block.title || ''}
                   onChange={(e) => updateBlock(idx, { title: e.target.value })}
-                  placeholder="Block title (optional)"
-                  className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                  placeholder="Section heading..."
+                  className="gz-input w-full rounded-xl px-3 py-2 text-xs font-semibold"
                 />
+
+                {/* =================================================================
+                    UNIFIED STRUCTURE SECTION (Videos, PPTs, PDFs, Images, Text, Links)
+                   ================================================================= */}
+                {block.type === 'structure' && (
+                  <div className="space-y-3">
+                    <textarea
+                      rows={2}
+                      value={block.body || ''}
+                      onChange={(e) => updateBlock(idx, { body: e.target.value })}
+                      placeholder="Optional intro text for this structure..."
+                      className="gz-input w-full rounded-xl px-3 py-2 text-xs"
+                    />
+
+                    <div className="space-y-3">
+                      {(block.items || []).map((item, iIdx) => {
+                        const updateItem = (patch: Partial<CustomPageStructureItem>) => {
+                          updateBlock(idx, {
+                            items: (block.items || []).map((it, j) =>
+                              j === iIdx ? { ...it, ...patch } : it
+                            ),
+                          });
+                        };
+                        const moveItem = (dir: -1 | 1) => {
+                          const list = [...(block.items || [])];
+                          const target = iIdx + dir;
+                          if (target < 0 || target >= list.length) return;
+                          [list[iIdx], list[target]] = [list[target], list[iIdx]];
+                          updateBlock(idx, { items: list });
+                        };
+                        const attachments = item.attachments || [];
+
+                        return (
+                          <div
+                            key={item.id}
+                            className="space-y-3 rounded-xl border border-[#1CB5FF]/25 bg-black/45 p-3.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#1CB5FF]">
+                                Item {iIdx + 1}
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <select
+                                  value={item.layout || 'split'}
+                                  onChange={(e) =>
+                                    updateItem({ layout: e.target.value as 'card' | 'split' | 'stacked' })
+                                  }
+                                  className="gz-input rounded-lg px-2 py-1 text-[10px]"
+                                  title="Display layout"
+                                >
+                                  <option value="split">Layout: Side-by-Side</option>
+                                  <option value="card">Layout: Card Grid</option>
+                                  <option value="stacked">Layout: Full Stacked</option>
+                                </select>
+                                <button
+                                  type="button"
+                                  disabled={iIdx === 0}
+                                  onClick={() => moveItem(-1)}
+                                  className="rounded p-1 text-[#F1EEF8]/60 hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                                >
+                                  <ArrowUp className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={iIdx === (block.items || []).length - 1}
+                                  onClick={() => moveItem(1)}
+                                  className="rounded p-1 text-[#F1EEF8]/60 hover:bg-white/10 disabled:opacity-30 cursor-pointer"
+                                >
+                                  <ArrowDown className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateBlock(idx, {
+                                      items: (block.items || []).filter((_, j) => j !== iIdx),
+                                    })
+                                  }
+                                  className="rounded p-1 text-rose-400 hover:bg-rose-500/15 cursor-pointer"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr]">
+                              <input
+                                type="text"
+                                value={item.title}
+                                onChange={(e) => updateItem({ title: e.target.value })}
+                                placeholder="Item title"
+                                className="gz-input rounded-lg px-2.5 py-1.5 text-xs"
+                              />
+                              <select
+                                value={item.mediaType || 'video'}
+                                onChange={(e) =>
+                                  updateItem({ mediaType: e.target.value as CustomPageAttachmentKind })
+                                }
+                                className="gz-input rounded-lg px-2.5 py-1.5 text-xs"
+                              >
+                                {KIND_OPTIONS.map((k) => (
+                                  <option key={k.value} value={k.value}>
+                                    {k.label}
+                                  </option>
+                                ))}
+                              </select>
+                              <input
+                                type="text"
+                                value={item.duration || ''}
+                                onChange={(e) => updateItem({ duration: e.target.value })}
+                                placeholder="Duration (e.g. 12:30)"
+                                className="gz-input rounded-lg px-2.5 py-1.5 text-xs"
+                              />
+                            </div>
+
+                            {/* Primary Media via Pop-up Gallery Picker */}
+                            <div className="grid gap-2 sm:grid-cols-2">
+                              <div>
+                                <label className="mb-1 block text-[10px] text-[#A98BFF]">
+                                  Primary Media (Video, PPT, PDF, Image, Doc)
+                                </label>
+                                <MediaPickerButton
+                                  mediaId={item.mediaId}
+                                  initialType="all"
+                                  label="Select Media from Gallery"
+                                  onSelect={(m) =>
+                                    updateItem({
+                                      mediaId: m.id,
+                                      mediaType: mediaTypeToKind(m.mediaType),
+                                    })
+                                  }
+                                  onClear={() => updateItem({ mediaId: '' })}
+                                />
+                              </div>
+                              <div>
+                                <label className="mb-1 block text-[10px] text-[#F1EEF8]/55">
+                                  Or Direct URL / Internal Link (optional)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={item.url || item.linkTo || ''}
+                                  onChange={(e) => updateItem({ url: e.target.value, linkTo: e.target.value })}
+                                  placeholder="https://... or /node/abc"
+                                  className="gz-input w-full rounded-xl px-3 py-2.5 text-xs"
+                                />
+                              </div>
+                            </div>
+
+                            <textarea
+                              rows={2}
+                              value={item.description}
+                              onChange={(e) => updateItem({ description: e.target.value })}
+                              placeholder="Short description shown beside the media..."
+                              className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                            />
+                            <textarea
+                              rows={3}
+                              value={item.body || ''}
+                              onChange={(e) => updateItem({ body: e.target.value })}
+                              placeholder="Full notes / transcript / text output (shown inside the expanded viewer)..."
+                              className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                            />
+
+                            {/* Attached PDFs / PPTs / Videos / Links */}
+                            <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.02] p-2.5">
+                              <div className="flex items-center justify-between">
+                                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#A98BFF]">
+                                  <Paperclip className="h-3 w-3" /> Attached PDFs, PPTs, Images &amp; Links ({attachments.length})
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateItem({ attachments: [...attachments, createEmptyAttachment()] })
+                                  }
+                                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#1CB5FF]/35 bg-[#1CB5FF]/10 px-2 py-0.5 text-[10px] font-semibold text-[#1CB5FF] hover:bg-[#1CB5FF]/20"
+                                >
+                                  <Plus className="h-3 w-3" /> Add Attachment
+                                </button>
+                              </div>
+
+                              {attachments.map((att, aIdx) => {
+                                const updateAtt = (patch: Partial<CustomPageAttachment>) => {
+                                  updateItem({
+                                    attachments: attachments.map((x, j) =>
+                                      j === aIdx ? { ...x, ...patch } : x
+                                    ),
+                                  });
+                                };
+                                return (
+                                  <div
+                                    key={att.id}
+                                    className="grid gap-2 rounded-lg border border-white/10 bg-black/40 p-2 sm:grid-cols-[100px_1fr_1.4fr_1fr_auto]"
+                                  >
+                                    <select
+                                      value={att.kind}
+                                      onChange={(e) =>
+                                        updateAtt({ kind: e.target.value as CustomPageAttachmentKind })
+                                      }
+                                      className="gz-input rounded-lg px-2 py-1 text-[11px]"
+                                    >
+                                      {KIND_OPTIONS.map((k) => (
+                                        <option key={k.value} value={k.value}>
+                                          {k.label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                    <input
+                                      type="text"
+                                      value={att.label}
+                                      onChange={(e) => updateAtt({ label: e.target.value })}
+                                      placeholder="Label (e.g. Slide Deck)"
+                                      className="gz-input rounded-lg px-2 py-1 text-[11px]"
+                                    />
+                                    <MediaPickerButton
+                                      compact
+                                      mediaId={att.mediaId}
+                                      initialType={
+                                        att.kind === 'ppt'
+                                          ? 'presentation'
+                                          : att.kind === 'pdf'
+                                            ? 'pdf'
+                                            : att.kind === 'video'
+                                              ? 'video'
+                                              : att.kind === 'image'
+                                                ? 'image'
+                                                : 'all'
+                                      }
+                                      label="Pick File"
+                                      onSelect={(m) =>
+                                        updateAtt({
+                                          mediaId: m.id,
+                                          kind: mediaTypeToKind(m.mediaType),
+                                          label: att.label === 'Resource' ? m.fileName : att.label,
+                                        })
+                                      }
+                                      onClear={() => updateAtt({ mediaId: '' })}
+                                    />
+                                    <input
+                                      type="text"
+                                      value={att.url || ''}
+                                      onChange={(e) => updateAtt({ url: e.target.value })}
+                                      placeholder="Or URL..."
+                                      className="gz-input rounded-lg px-2 py-1 text-[11px]"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateItem({
+                                          attachments: attachments.filter((_, j) => j !== aIdx),
+                                        })
+                                      }
+                                      className="rounded px-1.5 text-rose-400 hover:bg-rose-500/15 cursor-pointer"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        updateBlock(idx, {
+                          items: [
+                            ...(block.items || []),
+                            createEmptyStructureItem((block.items || []).length + 1),
+                          ],
+                        })
+                      }
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Add Item to Structure
+                    </Button>
+                  </div>
+                )}
 
                 {(block.type === 'text' || block.type === 'callout') && (
                   <>
@@ -246,124 +592,81 @@ export function CustomPageBlocksEditor({
                       placeholder="Optional section description..."
                       className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
                     />
-
-                    <div className="space-y-2.5">
-                      {(block.videos || []).map((vid, vIdx) => {
-                        const updateVideo = (patch: Partial<CustomPageVideoItem>) => {
-                          updateBlock(idx, {
-                            videos: (block.videos || []).map((item, j) =>
-                              j === vIdx ? { ...item, ...patch } : item
-                            ),
-                          });
-                        };
-                        const moveVideo = (dir: -1 | 1) => {
-                          const list = [...(block.videos || [])];
-                          const target = vIdx + dir;
-                          if (target < 0 || target >= list.length) return;
-                          [list[vIdx], list[target]] = [list[target], list[vIdx]];
-                          updateBlock(idx, { videos: list });
-                        };
-                        return (
-                          <div
-                            key={vid.id}
-                            className="space-y-2 rounded-xl border border-[#1CB5FF]/25 bg-black/40 p-3"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#1CB5FF]">
-                                Video {vIdx + 1}
-                              </span>
-                              <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  disabled={vIdx === 0}
-                                  onClick={() => moveVideo(-1)}
-                                  className="rounded p-1 text-[#F1EEF8]/60 hover:bg-white/10 disabled:opacity-30 cursor-pointer"
-                                  title="Move video up"
-                                >
-                                  <ArrowUp className="h-3 w-3" />
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={vIdx === (block.videos || []).length - 1}
-                                  onClick={() => moveVideo(1)}
-                                  className="rounded p-1 text-[#F1EEF8]/60 hover:bg-white/10 disabled:opacity-30 cursor-pointer"
-                                  title="Move video down"
-                                >
-                                  <ArrowDown className="h-3 w-3" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateBlock(idx, {
-                                      videos: (block.videos || []).filter((_, j) => j !== vIdx),
-                                    })
-                                  }
-                                  className="rounded p-1 text-rose-400 hover:bg-rose-500/15 cursor-pointer"
-                                  title="Remove video"
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                </button>
-                              </div>
-                            </div>
-
-                            <div className="grid gap-2 sm:grid-cols-[2fr_1fr]">
-                              <input
-                                type="text"
-                                value={vid.title}
-                                onChange={(e) => updateVideo({ title: e.target.value })}
-                                placeholder="Video title"
-                                className="gz-input rounded-lg px-2.5 py-1.5 text-xs"
-                              />
-                              <input
-                                type="text"
-                                value={vid.duration || ''}
-                                onChange={(e) => updateVideo({ duration: e.target.value })}
-                                placeholder="Duration (e.g. 12:40)"
-                                className="gz-input rounded-lg px-2.5 py-1.5 text-xs"
-                              />
-                            </div>
-
-                            <div className="grid gap-2 sm:grid-cols-2">
-                              <select
-                                value={vid.mediaId || ''}
-                                onChange={(e) => updateVideo({ mediaId: e.target.value })}
-                                className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
-                              >
-                                <option value="">-- Choose video from Media Library --</option>
-                                {videoMedia.map((m) => (
-                                  <option key={m.id} value={m.id}>
-                                    {m.fileName}
-                                  </option>
-                                ))}
-                              </select>
-                              <input
-                                type="url"
-                                value={vid.url || ''}
-                                onChange={(e) => updateVideo({ url: e.target.value })}
-                                placeholder="Or direct video URL (fallback)"
-                                className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
-                              />
-                            </div>
-
-                            <textarea
-                              rows={2}
-                              value={vid.description || ''}
-                              onChange={(e) => updateVideo({ description: e.target.value })}
-                              placeholder="Video description..."
-                              className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                    {(block.videos || []).map((vid, vIdx) => {
+                      const updateVideo = (patch: Partial<CustomPageVideoItem>) => {
+                        updateBlock(idx, {
+                          videos: (block.videos || []).map((item, j) =>
+                            j === vIdx ? { ...item, ...patch } : item
+                          ),
+                        });
+                      };
+                      return (
+                        <div key={vid.id} className="space-y-2 rounded-xl border border-[#1CB5FF]/25 bg-black/40 p-3">
+                          <div className="flex items-center justify-between">
+                            <span className="font-mono text-[10px] font-bold uppercase text-[#1CB5FF]">
+                              Video {vIdx + 1}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateBlock(idx, {
+                                  videos: (block.videos || []).filter((_, j) => j !== vIdx),
+                                })
+                              }
+                              className="text-rose-400 hover:bg-rose-500/15 rounded p-1 cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                          <div className="grid gap-2 sm:grid-cols-[2fr_1fr]">
+                            <input
+                              type="text"
+                              value={vid.title}
+                              onChange={(e) => updateVideo({ title: e.target.value })}
+                              placeholder="Video title"
+                              className="gz-input rounded-lg px-2.5 py-1.5 text-xs"
                             />
-                            <textarea
-                              rows={3}
-                              value={vid.transcript || ''}
-                              onChange={(e) => updateVideo({ transcript: e.target.value })}
-                              placeholder="Video transcript (shown when learner opens the video)..."
-                              className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                            <input
+                              type="text"
+                              value={vid.duration || ''}
+                              onChange={(e) => updateVideo({ duration: e.target.value })}
+                              placeholder="Duration (e.g. 12:40)"
+                              className="gz-input rounded-lg px-2.5 py-1.5 text-xs"
                             />
                           </div>
-                        );
-                      })}
-                    </div>
-
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            <MediaPickerButton
+                              mediaId={vid.mediaId}
+                              initialType="video"
+                              label="Pick Video from Gallery"
+                              onSelect={(m) => updateVideo({ mediaId: m.id })}
+                              onClear={() => updateVideo({ mediaId: '' })}
+                            />
+                            <input
+                              type="url"
+                              value={vid.url || ''}
+                              onChange={(e) => updateVideo({ url: e.target.value })}
+                              placeholder="Or direct video URL"
+                              className="gz-input rounded-xl px-2.5 py-2 text-xs"
+                            />
+                          </div>
+                          <textarea
+                            rows={2}
+                            value={vid.description || ''}
+                            onChange={(e) => updateVideo({ description: e.target.value })}
+                            placeholder="Video description..."
+                            className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                          />
+                          <textarea
+                            rows={2}
+                            value={vid.transcript || ''}
+                            onChange={(e) => updateVideo({ transcript: e.target.value })}
+                            placeholder="Transcript..."
+                            className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                          />
+                        </div>
+                      );
+                    })}
                     <Button
                       type="button"
                       variant="outline"
@@ -377,47 +680,27 @@ export function CustomPageBlocksEditor({
                         })
                       }
                     >
-                      <Plus className="h-3 w-3" /> Add Video to Section
+                      <Plus className="h-3 w-3" /> Add Video
                     </Button>
                   </div>
                 )}
 
                 {(block.type === 'video' || block.type === 'pdf' || block.type === 'image') && (
                   <div className="grid gap-2 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1 block text-[10px] text-[#F1EEF8]/60">
-                        Select from Media Library
-                      </label>
-                      <select
-                        value={block.mediaId || ''}
-                        onChange={(e) => updateBlock(idx, { mediaId: e.target.value })}
-                        className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
-                      >
-                        <option value="">-- Choose uploaded {block.type} --</option>
-                        {(block.type === 'video'
-                          ? videoMedia
-                          : block.type === 'pdf'
-                            ? pdfMedia
-                            : imageMedia
-                        ).map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.fileName}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[10px] text-[#F1EEF8]/60">
-                        Or Direct URL (optional fallback)
-                      </label>
-                      <input
-                        type="url"
-                        value={block.url || ''}
-                        onChange={(e) => updateBlock(idx, { url: e.target.value })}
-                        placeholder="https://..."
-                        className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
-                      />
-                    </div>
+                    <MediaPickerButton
+                      mediaId={block.mediaId}
+                      initialType={block.type}
+                      label={`Pick ${block.type.toUpperCase()} from Gallery`}
+                      onSelect={(m) => updateBlock(idx, { mediaId: m.id })}
+                      onClear={() => updateBlock(idx, { mediaId: '' })}
+                    />
+                    <input
+                      type="url"
+                      value={block.url || ''}
+                      onChange={(e) => updateBlock(idx, { url: e.target.value })}
+                      placeholder="Or direct URL (optional fallback)"
+                      className="gz-input w-full rounded-xl px-2.5 py-2 text-xs"
+                    />
                     <input
                       type="text"
                       value={block.caption || ''}
@@ -430,125 +713,41 @@ export function CustomPageBlocksEditor({
 
                 {block.type === 'graph' && (
                   <div className="space-y-2">
-                    <div>
-                      <label className="mb-1 block text-[10px] text-[#F1EEF8]/60">
-                        Filter Graph by Category (optional)
-                      </label>
-                      <select
-                        value={block.categoryId || ''}
-                        onChange={(e) => updateBlock(idx, { categoryId: e.target.value })}
-                        className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
-                      >
-                        <option value="">All Categories (or choose nodes below)</option>
-                        {categories.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-[10px] text-[#F1EEF8]/60">
-                        Specific Nodes in This Graph Subset (hold Ctrl/Cmd for multiple)
-                      </label>
-                      <select
-                        multiple
-                        value={block.nodeIds || []}
-                        onChange={(e) =>
-                          updateBlock(idx, {
-                            nodeIds: Array.from(e.target.selectedOptions).map((o) => o.value),
-                          })
-                        }
-                        className="gz-input h-24 w-full rounded-lg px-2.5 py-1.5 text-xs"
-                      >
-                        {nodes.map((n) => (
-                          <option key={n.id} value={n.id}>
-                            {n.title}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                )}
-
-                {block.type === 'structure' && (
-                  <div className="space-y-2">
-                    {(block.items || []).map((item, iIdx) => (
-                      <div key={item.id} className="grid gap-2 rounded-lg border border-white/10 bg-black/30 p-2 sm:grid-cols-[1fr_1.5fr_1fr_auto]">
-                        <input
-                          type="text"
-                          value={item.title}
-                          onChange={(e) =>
-                            updateBlock(idx, {
-                              items: (block.items || []).map((it, j) =>
-                                j === iIdx ? { ...it, title: e.target.value } : it
-                              ),
-                            })
-                          }
-                          placeholder="Card / Step title"
-                          className="gz-input rounded-lg px-2 py-1 text-xs"
-                        />
-                        <input
-                          type="text"
-                          value={item.description}
-                          onChange={(e) =>
-                            updateBlock(idx, {
-                              items: (block.items || []).map((it, j) =>
-                                j === iIdx ? { ...it, description: e.target.value } : it
-                              ),
-                            })
-                          }
-                          placeholder="Description"
-                          className="gz-input rounded-lg px-2 py-1 text-xs"
-                        />
-                        <input
-                          type="text"
-                          value={item.linkTo || ''}
-                          onChange={(e) =>
-                            updateBlock(idx, {
-                              items: (block.items || []).map((it, j) =>
-                                j === iIdx ? { ...it, linkTo: e.target.value } : it
-                              ),
-                            })
-                          }
-                          placeholder="Link (e.g. /node/abc)"
-                          className="gz-input rounded-lg px-2 py-1 text-xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateBlock(idx, {
-                              items: (block.items || []).filter((_, j) => j !== iIdx),
-                            })
-                          }
-                          className="text-rose-400 hover:bg-rose-500/15 rounded px-1.5 cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
+                    <select
+                      value={block.categoryId || ''}
+                      onChange={(e) => updateBlock(idx, { categoryId: e.target.value })}
+                      className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                    >
+                      <option value="">All Categories (or choose nodes below)</option>
+                      {categories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      multiple
+                      value={block.nodeIds || []}
+                      onChange={(e) =>
                         updateBlock(idx, {
-                          items: [
-                            ...(block.items || []),
-                            { id: `it_${Date.now()}`, title: 'New Item', description: '', linkTo: '' },
-                          ],
+                          nodeIds: Array.from(e.target.selectedOptions).map((o) => o.value),
                         })
                       }
+                      className="gz-input h-24 w-full rounded-lg px-2.5 py-1.5 text-xs"
                     >
-                      <Plus className="h-3 w-3" /> Add Item
-                    </Button>
+                      {nodes.map((n) => (
+                        <option key={n.id} value={n.id}>
+                          {n.title}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 )}
 
                 {block.type === 'links' && (
                   <div className="space-y-2">
                     {(block.links || []).map((lk, lIdx) => (
-                      <div key={lk.id} className="grid gap-2 rounded-lg border border-white/10 bg-black/30 p-2 sm:grid-cols-[1fr_1.5fr_auto]">
+                      <div key={lk.id} className="grid gap-2 sm:grid-cols-[1fr_1.5fr_auto]">
                         <input
                           type="text"
                           value={lk.label}
@@ -609,7 +808,7 @@ export function CustomPageBlocksEditor({
                 {block.type === 'stats' && (
                   <div className="space-y-2">
                     {(block.stats || []).map((st, sIdx) => (
-                      <div key={st.id} className="grid gap-2 rounded-lg border border-white/10 bg-black/30 p-2 sm:grid-cols-[1fr_1fr_auto]">
+                      <div key={st.id} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                         <input
                           type="text"
                           value={st.label}

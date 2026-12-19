@@ -7,10 +7,22 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  Film,
+  Image as ImageIcon,
   Info,
+  Link2,
+  Paperclip,
   Play,
+  Presentation,
 } from 'lucide-react';
-import { CustomPageBlock, CustomPageVideoItem } from '@genz-lms/shared';
+import {
+  CustomPageAttachment,
+  CustomPageAttachmentKind,
+  CustomPageBlock,
+  CustomPageStructureItem,
+  CustomPageVideoItem,
+  MediaItem,
+} from '@genz-lms/shared';
 import { useSettings } from '../../contexts/SettingsContext';
 import { usePageAccess } from '../../hooks/usePageAccess';
 import { useMediaLibrary, usePublishedNodes, useRelationships } from '../../hooks/useLmsData';
@@ -23,16 +35,423 @@ import {
 import { ProtectedSurface } from '../../components/security/ContentProtection';
 import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '../../components/ui/Primitives';
 
+interface StructureViewerState {
+  sectionTitle: string;
+  items: CustomPageStructureItem[];
+  index: number;
+  /** null = primary media of the item; otherwise the attachment currently previewed */
+  activeAttachment: CustomPageAttachment | null;
+}
+
+function AttachmentIcon({ kind, className = 'h-3.5 w-3.5' }: { kind: CustomPageAttachmentKind; className?: string }) {
+  switch (kind) {
+    case 'video':
+      return <Film className={className} />;
+    case 'ppt':
+      return <Presentation className={className} />;
+    case 'pdf':
+    case 'doc':
+      return <FileText className={className} />;
+    case 'image':
+      return <ImageIcon className={className} />;
+    default:
+      return <Link2 className={className} />;
+  }
+}
+
+function MediaSurface({
+  media,
+  url,
+  kind,
+  title,
+  compact = false,
+}: {
+  media?: MediaItem;
+  url?: string;
+  kind?: CustomPageAttachmentKind;
+  title: string;
+  compact?: boolean;
+}) {
+  if (media) {
+    if (media.mediaType === 'video') return <SecureVideoPlayer media={media} />;
+    return <SecureDocumentViewer media={media} allowDownload={false} />;
+  }
+  if (!url) {
+    return (
+      <div
+        className={`flex items-center justify-center rounded-2xl border border-white/10 bg-black/70 text-xs text-[#F1EEF8]/55 ${
+          compact ? 'h-48' : 'aspect-video'
+        }`}
+      >
+        No media attached
+      </div>
+    );
+  }
+  if (kind === 'video' || /\.(mp4|webm|mov)(\?|$)/i.test(url)) {
+    return (
+      <ProtectedSurface className="overflow-hidden rounded-2xl">
+        <video
+          src={url}
+          controls
+          controlsList="nodownload noplaybackrate noremoteplayback"
+          disablePictureInPicture
+          disableRemotePlayback
+          playsInline
+          className="aspect-video w-full bg-black"
+        />
+      </ProtectedSurface>
+    );
+  }
+  if (kind === 'image' || /\.(png|jpe?g|webp|gif)(\?|$)/i.test(url)) {
+    return (
+      <ProtectedSurface className="flex justify-center overflow-hidden rounded-2xl bg-black/60 p-2">
+        <img
+          src={url}
+          alt={title}
+          draggable={false}
+          className={`${compact ? 'max-h-56' : 'max-h-[520px]'} rounded-xl object-contain`}
+        />
+      </ProtectedSurface>
+    );
+  }
+  if (kind === 'pdf' || kind === 'ppt' || /\.pdf(\?|$)/i.test(url)) {
+    return (
+      <ProtectedSurface className="overflow-hidden rounded-2xl">
+        <iframe
+          src={`${url}${url.includes('#') ? '' : '#toolbar=0&navpanes=0'}`}
+          title={title}
+          className={`${compact ? 'h-64' : 'h-[520px]'} w-full border-0 bg-[#080c1f]`}
+        />
+      </ProtectedSurface>
+    );
+  }
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-black/50 p-6 text-center text-xs text-[#F1EEF8]/75">
+      <AttachmentIcon kind={kind || 'link'} className="h-8 w-8 text-[#1CB5FF]" />
+      {url.startsWith('/') ? (
+        <Link to={url} className="font-semibold text-[#1CB5FF] hover:underline">
+          Open {title} →
+        </Link>
+      ) : (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 font-semibold text-[#1CB5FF] hover:underline"
+        >
+          Open {title} <ArrowUpRight className="h-3.5 w-3.5" />
+        </a>
+      )}
+    </div>
+  );
+}
+
 function renderBlock(
   block: CustomPageBlock,
   ctx: {
-    mediaMap: Map<string, ReturnType<typeof useMediaLibrary>['media'][number]>;
+    mediaMap: Map<string, MediaItem>;
     nodes: ReturnType<typeof usePublishedNodes>['nodes'];
     relationships: ReturnType<typeof useRelationships>['relationships'];
     onOpenVideo: (videos: CustomPageVideoItem[], index: number, sectionTitle: string) => void;
+    onOpenStructure: (state: StructureViewerState) => void;
   }
 ) {
   switch (block.type) {
+    case 'structure': {
+      const items = block.items || [];
+      const splitItems = items.filter((it) => (it.layout || 'split') === 'split');
+      const cardItems = items.filter((it) => it.layout === 'card');
+      const stackedItems = items.filter((it) => it.layout === 'stacked');
+
+      const renderAttachmentChips = (item: CustomPageStructureItem, itemIdx: number) => {
+        const atts = item.attachments || [];
+        if (atts.length === 0) return null;
+        return (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {atts.map((att) => {
+              const isExternalOnly = !att.mediaId && att.url && att.kind === 'link';
+              if (isExternalOnly && att.url) {
+                return att.url.startsWith('/') ? (
+                  <Link
+                    key={att.id}
+                    to={att.url}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium text-[#F1EEF8]/85 transition hover:border-[#1CB5FF]/50 hover:text-[#1CB5FF]"
+                  >
+                    <AttachmentIcon kind={att.kind} />
+                    {att.label}
+                  </Link>
+                ) : (
+                  <a
+                    key={att.id}
+                    href={att.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium text-[#F1EEF8]/85 transition hover:border-[#1CB5FF]/50 hover:text-[#1CB5FF]"
+                  >
+                    <AttachmentIcon kind={att.kind} />
+                    {att.label}
+                    <ArrowUpRight className="h-3 w-3 opacity-70" />
+                  </a>
+                );
+              }
+              return (
+                <button
+                  key={att.id}
+                  type="button"
+                  onClick={() =>
+                    ctx.onOpenStructure({
+                      sectionTitle: block.title || 'Structure',
+                      items,
+                      index: itemIdx,
+                      activeAttachment: att,
+                    })
+                  }
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#1CB5FF]/35 bg-[#1CB5FF]/10 px-2.5 py-1 text-[11px] font-semibold text-[#1CB5FF] transition hover:bg-[#1CB5FF]/20"
+                >
+                  <AttachmentIcon kind={att.kind} />
+                  {att.label}
+                </button>
+              );
+            })}
+          </div>
+        );
+      };
+
+      return (
+        <Card key={block.id} className="space-y-5 p-6">
+          <div>
+            {block.title && (
+              <h2 className="font-display text-xl font-bold text-[#F8F7FB]">{block.title}</h2>
+            )}
+            {block.body && (
+              <p className="mt-1.5 whitespace-pre-line text-sm text-[#F1EEF8]/75">{block.body}</p>
+            )}
+          </div>
+
+          {items.length === 0 ? (
+            <p className="text-xs text-[#F1EEF8]/55">No items added to this structure yet.</p>
+          ) : (
+            <div className="space-y-5">
+              {/* Side-by-side Split Items (Video/Media left, Description + Attachments right) */}
+              {splitItems.map((item) => {
+                const realIdx = items.indexOf(item);
+                const media = item.mediaId ? ctx.mediaMap.get(item.mediaId) : undefined;
+                const hasMedia = Boolean(media || item.url);
+                return (
+                  <div
+                    key={item.id}
+                    className={`grid gap-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4 ${
+                      hasMedia ? 'lg:grid-cols-[1.15fr_1fr]' : ''
+                    }`}
+                  >
+                    {hasMedia && (
+                      <div className="min-w-0">
+                        {media && media.mediaType === 'video' ? (
+                          <SecureVideoPlayer media={media} />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              ctx.onOpenStructure({
+                                sectionTitle: block.title || 'Structure',
+                                items,
+                                index: realIdx,
+                                activeAttachment: null,
+                              })
+                            }
+                            className="group relative block h-56 w-full overflow-hidden rounded-2xl border border-white/10 bg-black/75 cursor-pointer"
+                          >
+                            <SecureThumbnail
+                              media={media}
+                              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                            />
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/35 transition group-hover:bg-black/20">
+                              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#1CB5FF]/90 text-black shadow-lg">
+                                {item.mediaType === 'video' ? (
+                                  <Play className="ml-0.5 h-5 w-5 fill-current" />
+                                ) : (
+                                  <AttachmentIcon kind={item.mediaType || 'doc'} className="h-5 w-5" />
+                                )}
+                              </span>
+                            </div>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    <div className="flex flex-col justify-between gap-3">
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#1CB5FF]">
+                            {String(realIdx + 1).padStart(2, '0')}
+                          </span>
+                          {item.mediaType && (
+                            <Badge variant="primary">
+                              <AttachmentIcon kind={item.mediaType} className="mr-1 h-3 w-3" />
+                              {item.mediaType}
+                            </Badge>
+                          )}
+                          {item.duration && <Badge variant="neutral">{item.duration}</Badge>}
+                        </div>
+                        <h3 className="font-display text-lg font-bold text-[#F8F7FB]">
+                          {item.title}
+                        </h3>
+                        {item.description && (
+                          <p className="whitespace-pre-line text-sm text-[#F1EEF8]/80">
+                            {item.description}
+                          </p>
+                        )}
+                        {renderAttachmentChips(item, realIdx)}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <Button
+                          size="sm"
+                          variant="cyan"
+                          onClick={() =>
+                            ctx.onOpenStructure({
+                              sectionTitle: block.title || 'Structure',
+                              items,
+                              index: realIdx,
+                              activeAttachment: null,
+                            })
+                          }
+                        >
+                          Open Full View
+                        </Button>
+                        {item.body && (
+                          <span className="inline-flex items-center gap-1 text-[11px] text-[#A98BFF]">
+                            <FileText className="h-3 w-3" /> Notes / Transcript included
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* Card Grid Items */}
+              {cardItems.length > 0 && (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {cardItems.map((item) => {
+                    const realIdx = items.indexOf(item);
+                    const media = item.mediaId ? ctx.mediaMap.get(item.mediaId) : undefined;
+                    return (
+                      <div
+                        key={item.id}
+                        className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition hover:border-[#1CB5FF]/45 hover:bg-white/[0.06]"
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            ctx.onOpenStructure({
+                              sectionTitle: block.title || 'Structure',
+                              items,
+                              index: realIdx,
+                              activeAttachment: null,
+                            })
+                          }
+                          className="relative h-40 w-full overflow-hidden bg-black/75 text-left cursor-pointer"
+                        >
+                          <SecureThumbnail
+                            media={media}
+                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                          />
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/30 transition group-hover:bg-black/15">
+                            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1CB5FF]/90 text-black shadow">
+                              {item.mediaType === 'video' ? (
+                                <Play className="ml-0.5 h-4 w-4 fill-current" />
+                              ) : (
+                                <AttachmentIcon kind={item.mediaType || 'doc'} className="h-4 w-4" />
+                              )}
+                            </span>
+                          </div>
+                          {item.duration && (
+                            <span className="absolute bottom-2 right-2 rounded bg-black/80 px-2 py-0.5 font-mono text-[10px] text-white">
+                              {item.duration}
+                            </span>
+                          )}
+                        </button>
+                        <div className="flex flex-1 flex-col gap-2 p-4">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-[10px] font-bold text-[#1CB5FF]">
+                              {String(realIdx + 1).padStart(2, '0')}
+                            </span>
+                            {(item.attachments?.length || 0) > 0 && (
+                              <span className="inline-flex items-center gap-1 text-[10px] text-[#A98BFF]">
+                                <Paperclip className="h-3 w-3" /> {item.attachments?.length}
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="font-display text-sm font-bold text-[#F8F7FB]">
+                            {item.title}
+                          </h3>
+                          {item.description && (
+                            <p className="line-clamp-2 flex-1 text-xs text-[#F1EEF8]/70">
+                              {item.description}
+                            </p>
+                          )}
+                          {renderAttachmentChips(item, realIdx)}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Stacked Full-Width Items */}
+              {stackedItems.map((item) => {
+                const realIdx = items.indexOf(item);
+                const media = item.mediaId ? ctx.mediaMap.get(item.mediaId) : undefined;
+                return (
+                  <div
+                    key={item.id}
+                    className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[11px] font-bold text-[#1CB5FF]">
+                          {String(realIdx + 1).padStart(2, '0')}
+                        </span>
+                        <h3 className="font-display text-lg font-bold text-[#F8F7FB]">
+                          {item.title}
+                        </h3>
+                        {item.duration && <Badge variant="neutral">{item.duration}</Badge>}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          ctx.onOpenStructure({
+                            sectionTitle: block.title || 'Structure',
+                            items,
+                            index: realIdx,
+                            activeAttachment: null,
+                          })
+                        }
+                      >
+                        Large View
+                      </Button>
+                    </div>
+                    <MediaSurface
+                      media={media}
+                      url={item.url}
+                      kind={item.mediaType}
+                      title={item.title}
+                    />
+                    {item.description && (
+                      <p className="whitespace-pre-line text-sm text-[#F1EEF8]/80">
+                        {item.description}
+                      </p>
+                    )}
+                    {renderAttachmentChips(item, realIdx)}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+      );
+    }
+
     case 'text':
       return (
         <Card key={block.id} className="p-6">
@@ -74,9 +493,7 @@ function renderBlock(
             {block.title && (
               <h2 className="font-display text-lg font-bold text-[#F8F7FB]">{block.title}</h2>
             )}
-            {block.body && (
-              <p className="mt-1 text-xs text-[#F1EEF8]/70">{block.body}</p>
-            )}
+            {block.body && <p className="mt-1 text-xs text-[#F1EEF8]/70">{block.body}</p>}
           </div>
           {videos.length === 0 ? (
             <p className="text-xs text-[#F1EEF8]/55">No videos added to this section yet.</p>
@@ -97,7 +514,7 @@ function renderBlock(
                         className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                       />
                       <div className="absolute inset-0 flex items-center justify-center bg-black/35 transition group-hover:bg-black/20">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-[#1CB5FF]/90 text-black shadow-lg transition group-hover:scale-110">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-[#1CB5FF]/90 text-black shadow-lg">
                           <Play className="ml-0.5 h-5 w-5 fill-current" />
                         </span>
                       </div>
@@ -119,11 +536,6 @@ function renderBlock(
                           {vid.description}
                         </p>
                       )}
-                      {vid.transcript && (
-                        <span className="mt-2 inline-flex w-fit items-center gap-1 rounded-md border border-[#1CB5FF]/25 bg-[#1CB5FF]/10 px-2 py-0.5 text-[10px] font-medium text-[#1CB5FF]">
-                          <FileText className="h-3 w-3" /> Transcript included
-                        </span>
-                      )}
                     </div>
                   </button>
                 );
@@ -134,60 +546,8 @@ function renderBlock(
       );
     }
 
-    case 'video': {
-      const media = block.mediaId ? ctx.mediaMap.get(block.mediaId) : undefined;
-      return (
-        <Card key={block.id} className="space-y-3 p-5">
-          {block.title && (
-            <h2 className="font-display text-base font-bold text-[#F8F7FB]">{block.title}</h2>
-          )}
-          {media ? (
-            <SecureVideoPlayer media={media} />
-          ) : block.url ? (
-            <ProtectedSurface className="overflow-hidden rounded-2xl">
-              <video
-                src={block.url}
-                controls
-                controlsList="nodownload noplaybackrate noremoteplayback"
-                disablePictureInPicture
-                disableRemotePlayback
-                playsInline
-                className="aspect-video w-full bg-black"
-              />
-            </ProtectedSurface>
-          ) : (
-            <p className="text-xs text-[#F1EEF8]/55">No video selected for this block.</p>
-          )}
-          {block.caption && <p className="text-xs text-[#F1EEF8]/65">{block.caption}</p>}
-        </Card>
-      );
-    }
-
-    case 'pdf': {
-      const media = block.mediaId ? ctx.mediaMap.get(block.mediaId) : undefined;
-      return (
-        <Card key={block.id} className="space-y-3 p-5">
-          {block.title && (
-            <h2 className="font-display text-base font-bold text-[#F8F7FB]">{block.title}</h2>
-          )}
-          {media ? (
-            <SecureDocumentViewer media={media} allowDownload={false} />
-          ) : block.url ? (
-            <ProtectedSurface className="overflow-hidden rounded-2xl">
-              <iframe
-                src={`${block.url}#toolbar=0&navpanes=0`}
-                title={block.title || 'PDF Document'}
-                className="h-[520px] w-full border-0 bg-[#080c1f]"
-              />
-            </ProtectedSurface>
-          ) : (
-            <p className="text-xs text-[#F1EEF8]/55">No PDF selected for this block.</p>
-          )}
-          {block.caption && <p className="text-xs text-[#F1EEF8]/65">{block.caption}</p>}
-        </Card>
-      );
-    }
-
+    case 'video':
+    case 'pdf':
     case 'image': {
       const media = block.mediaId ? ctx.mediaMap.get(block.mediaId) : undefined;
       return (
@@ -195,20 +555,12 @@ function renderBlock(
           {block.title && (
             <h2 className="font-display text-base font-bold text-[#F8F7FB]">{block.title}</h2>
           )}
-          {media ? (
-            <SecureDocumentViewer media={media} allowDownload={false} />
-          ) : block.url ? (
-            <ProtectedSurface className="flex justify-center overflow-hidden rounded-2xl bg-black/60 p-3">
-              <img
-                src={block.url}
-                alt={block.title || block.caption || 'Page image'}
-                draggable={false}
-                className="max-h-[520px] rounded-xl object-contain"
-              />
-            </ProtectedSurface>
-          ) : (
-            <p className="text-xs text-[#F1EEF8]/55">No image selected for this block.</p>
-          )}
+          <MediaSurface
+            media={media}
+            url={block.url}
+            kind={block.type}
+            title={block.title || block.type}
+          />
           {block.caption && <p className="text-xs text-[#F1EEF8]/65">{block.caption}</p>}
         </Card>
       );
@@ -231,9 +583,7 @@ function renderBlock(
             <h2 className="font-display text-base font-bold text-[#F8F7FB]">{block.title}</h2>
           )}
           {subsetNodes.length === 0 ? (
-            <p className="text-xs text-[#F1EEF8]/60">
-              No published learning nodes match this graph subset.
-            </p>
+            <p className="text-xs text-[#F1EEF8]/60">No published learning nodes match this graph subset.</p>
           ) : (
             <ProtectedSurface showWatermark={false} disableSelect={false}>
               <KnowledgeGraphCanvas nodes={subsetNodes} relationships={subsetRels} />
@@ -242,47 +592,6 @@ function renderBlock(
         </Card>
       );
     }
-
-    case 'structure':
-      return (
-        <Card key={block.id} className="space-y-4 p-6">
-          {block.title && (
-            <h2 className="font-display text-lg font-bold text-[#F8F7FB]">{block.title}</h2>
-          )}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {(block.items || []).map((item, idx) => {
-              const cardContent = (
-                <div className="h-full rounded-xl border border-white/10 bg-white/[0.04] p-4 transition hover:border-[#1CB5FF]/45 hover:bg-white/[0.07]">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#1CB5FF]">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-                  <h3 className="mt-1 font-display text-sm font-bold text-[#F8F7FB]">
-                    {item.title}
-                  </h3>
-                  {item.description && (
-                    <p className="mt-1 text-xs text-[#F1EEF8]/70">{item.description}</p>
-                  )}
-                </div>
-              );
-              if (item.linkTo && item.linkTo.startsWith('/')) {
-                return (
-                  <Link key={item.id} to={item.linkTo}>
-                    {cardContent}
-                  </Link>
-                );
-              }
-              if (item.linkTo && /^https?:\/\//i.test(item.linkTo)) {
-                return (
-                  <a key={item.id} href={item.linkTo} target="_blank" rel="noopener noreferrer">
-                    {cardContent}
-                  </a>
-                );
-              }
-              return <div key={item.id}>{cardContent}</div>;
-            })}
-          </div>
-        </Card>
-      );
 
     case 'links':
       return (
@@ -357,6 +666,7 @@ export function CustomPage() {
     index: number;
     sectionTitle: string;
   } | null>(null);
+  const [structureModal, setStructureModal] = useState<StructureViewerState | null>(null);
 
   const page = (siteContent.navigation.customPages || []).find(
     (p) => p.slug === slug && p.enabled
@@ -419,15 +729,158 @@ export function CustomPage() {
               relationships,
               onOpenVideo: (videos, index, sectionTitle) =>
                 setActiveVideoModal({ videos, index, sectionTitle }),
+              onOpenStructure: (state) => setStructureModal(state),
             })
           )}
         </div>
       ) : !page.body ? (
         <Card className="p-8 text-center text-xs text-[#F1EEF8]/55">
-          No content blocks added to this page yet.
+          No structures added to this page yet.
         </Card>
       ) : null}
 
+      {/* Large Unified Structure Viewer Modal (Video / PPT / PDF / Image + Attachments Switcher) */}
+      <Modal
+        open={Boolean(structureModal)}
+        onClose={() => setStructureModal(null)}
+        title={
+          structureModal
+            ? `${structureModal.sectionTitle} — ${structureModal.items[structureModal.index]?.title || ''}`
+            : ''
+        }
+        maxWidth="max-w-5xl"
+      >
+        {structureModal && (() => {
+          const item = structureModal.items[structureModal.index];
+          if (!item) return null;
+          const activeAtt = structureModal.activeAttachment;
+          const showingMedia = activeAtt
+            ? activeAtt.mediaId
+              ? mediaMap.get(activeAtt.mediaId)
+              : undefined
+            : item.mediaId
+              ? mediaMap.get(item.mediaId)
+              : undefined;
+          const showingUrl = activeAtt ? activeAtt.url : item.url;
+          const showingKind = activeAtt ? activeAtt.kind : item.mediaType;
+          const showingTitle = activeAtt ? activeAtt.label : item.title;
+          const hasPrev = structureModal.index > 0;
+          const hasNext = structureModal.index < structureModal.items.length - 1;
+
+          return (
+            <div className="space-y-4">
+              {/* Switcher between Primary Media & Attached PDFs/PPTs/Links */}
+              {(item.attachments?.length || 0) > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setStructureModal((s) => (s ? { ...s, activeAttachment: null } : null))}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                      !activeAtt
+                        ? 'bg-[#1CB5FF] text-black'
+                        : 'border border-white/15 bg-white/[0.04] text-[#F1EEF8]/80 hover:bg-white/[0.1]'
+                    }`}
+                  >
+                    <AttachmentIcon kind={item.mediaType || 'video'} />
+                    Main: {item.title}
+                  </button>
+                  {item.attachments?.map((att) => (
+                    <button
+                      key={att.id}
+                      type="button"
+                      onClick={() =>
+                        setStructureModal((s) => (s ? { ...s, activeAttachment: att } : null))
+                      }
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        activeAtt?.id === att.id
+                          ? 'bg-[#7B42F6] text-white'
+                          : 'border border-white/15 bg-white/[0.04] text-[#F1EEF8]/80 hover:bg-white/[0.1]'
+                      }`}
+                    >
+                      <AttachmentIcon kind={att.kind} />
+                      {att.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <MediaSurface
+                media={showingMedia}
+                url={showingUrl}
+                kind={showingKind}
+                title={showingTitle}
+              />
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Badge variant="primary">
+                    Item {structureModal.index + 1} of {structureModal.items.length}
+                  </Badge>
+                  {item.duration && <Badge variant="neutral">{item.duration}</Badge>}
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!hasPrev}
+                    onClick={() =>
+                      setStructureModal((prev) =>
+                        prev
+                          ? { ...prev, index: Math.max(0, prev.index - 1), activeAttachment: null }
+                          : null
+                      )
+                    }
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" /> Previous
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="cyan"
+                    disabled={!hasNext}
+                    onClick={() =>
+                      setStructureModal((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              index: Math.min(prev.items.length - 1, prev.index + 1),
+                              activeAttachment: null,
+                            }
+                          : null
+                      )
+                    }
+                  >
+                    Next <ChevronRight className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+
+              {item.description && (
+                <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#A98BFF]">
+                    Description
+                  </h4>
+                  <p className="mt-1.5 whitespace-pre-line text-sm text-[#F1EEF8]/85">
+                    {item.description}
+                  </p>
+                </div>
+              )}
+
+              {item.body && (
+                <ProtectedSurface showWatermark={false} className="rounded-xl border border-[#1CB5FF]/25 bg-[#080c1f]/90 p-4">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#1CB5FF]">
+                    Notes / Transcript
+                  </h4>
+                  <div className="mt-2 max-h-60 overflow-y-auto whitespace-pre-line text-xs leading-relaxed text-[#F1EEF8]/80">
+                    {item.body}
+                  </div>
+                </ProtectedSurface>
+              )}
+            </div>
+          );
+        })()}
+      </Modal>
+
+      {/* Legacy Video Section Modal */}
       <Modal
         open={Boolean(activeVideoModal)}
         onClose={() => setActiveVideoModal(null)}
@@ -447,33 +900,16 @@ export function CustomPage() {
 
           return (
             <div className="space-y-4">
-              {videoMedia ? (
-                <SecureVideoPlayer media={videoMedia} />
-              ) : current.url ? (
-                <ProtectedSurface className="overflow-hidden rounded-2xl">
-                  <video
-                    src={current.url}
-                    controls
-                    controlsList="nodownload noplaybackrate noremoteplayback"
-                    disablePictureInPicture
-                    disableRemotePlayback
-                    playsInline
-                    className="aspect-video w-full bg-black"
-                  />
-                </ProtectedSurface>
-              ) : (
-                <div className="flex aspect-video items-center justify-center rounded-2xl border border-white/10 bg-black/70 text-xs text-[#F1EEF8]/60">
-                  No video source configured for this item.
-                </div>
-              )}
-
+              <MediaSurface
+                media={videoMedia}
+                url={current.url}
+                kind="video"
+                title={current.title}
+              />
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Badge variant="primary">
-                    Video {activeVideoModal.index + 1} of {activeVideoModal.videos.length}
-                  </Badge>
-                  {current.duration && <Badge variant="neutral">{current.duration}</Badge>}
-                </div>
+                <Badge variant="primary">
+                  Video {activeVideoModal.index + 1} of {activeVideoModal.videos.length}
+                </Badge>
                 <div className="flex items-center gap-2">
                   <Button
                     size="sm"
@@ -503,7 +939,6 @@ export function CustomPage() {
                   </Button>
                 </div>
               </div>
-
               {current.description && (
                 <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-[#A98BFF]">
@@ -514,7 +949,6 @@ export function CustomPage() {
                   </p>
                 </div>
               )}
-
               {current.transcript && (
                 <ProtectedSurface showWatermark={false} className="rounded-xl border border-[#1CB5FF]/25 bg-[#080c1f]/90 p-4">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-[#1CB5FF]">
