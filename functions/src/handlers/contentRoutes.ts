@@ -496,6 +496,7 @@ const CourseSchema = z.object({
     )
     .default([]),
   allowedPages: z.array(z.string().max(100)).max(50).optional(),
+  landingPage: z.string().max(200).optional(),
   status: z.enum(['draft', 'scheduled', 'published', 'archived', 'hidden', 'restricted']),
   scheduledPublishAt: z.string().datetime().optional().nullable(),
   estimatedMinutes: z.number().int().min(1).default(60),

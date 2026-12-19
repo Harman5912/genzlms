@@ -360,12 +360,18 @@ export function CoursesAndPathsManagerPage() {
   const assignablePages = [
     ...BUILTIN_LEARNER_PAGES.filter((p) => siteContent.navigation.enabledPages[p.key]).map((p) => ({
       key: p.key,
+      path: p.path,
       label: siteContent.navigation.labels[p.key] || p.defaultLabel,
       locked: Boolean(p.alwaysAccessible),
     })),
     ...(siteContent.navigation.customPages || [])
       .filter((p) => p.enabled)
-      .map((p) => ({ key: `custom:${p.id}`, label: `${p.label} (Custom)`, locked: false })),
+      .map((p) => ({
+        key: `custom:${p.id}`,
+        path: `/page/${p.slug}`,
+        label: `${p.label} (Custom)`,
+        locked: false,
+      })),
   ];
 
   const defaultAllowedPages = assignablePages.map((p) => p.key);
@@ -378,6 +384,7 @@ export function CoursesAndPathsManagerPage() {
   const [courseStatus, setCourseStatus] = useState<'published' | 'draft'>('published');
   const [courseNodes, setCourseNodes] = useState<string[]>([]);
   const [courseAllowedPages, setCourseAllowedPages] = useState<string[]>(defaultAllowedPages);
+  const [courseLandingPage, setCourseLandingPage] = useState('');
   const [savingCourse, setSavingCourse] = useState(false);
 
   const [pathTitle, setPathTitle] = useState('');
@@ -396,6 +403,7 @@ export function CoursesAndPathsManagerPage() {
     setCourseStatus('published');
     setCourseNodes([]);
     setCourseAllowedPages(defaultAllowedPages);
+    setCourseLandingPage('');
   };
 
   const startEditCourse = (c: Course) => {
@@ -409,6 +417,7 @@ export function CoursesAndPathsManagerPage() {
     setCourseAllowedPages(
       Array.isArray(c.allowedPages) ? c.allowedPages : defaultAllowedPages
     );
+    setCourseLandingPage(c.landingPage || '');
   };
 
   const toggleAllowedPage = (pageKey: string, locked: boolean) => {
@@ -432,6 +441,7 @@ export function CoursesAndPathsManagerPage() {
         status: courseStatus,
         modules: [{ id: 'mod_1', title: 'Core Curriculum', order: 1, nodeIds: courseNodes }],
         allowedPages,
+        landingPage: courseLandingPage || '',
         estimatedMinutes: Number(courseMinutes) || 90,
       };
       if (editingCourseId) {
@@ -603,6 +613,26 @@ export function CoursesAndPathsManagerPage() {
             </div>
 
             <div>
+              <label className="mb-1.5 block text-xs font-medium text-[#1CB5FF]">
+                Redirect Page After Approval (opens when enrolled learners click this course)
+              </label>
+              <select
+                value={courseLandingPage}
+                onChange={(e) => setCourseLandingPage(e.target.value)}
+                className="gz-input w-full rounded-xl px-3 py-2 text-xs"
+              >
+                <option value="">Default — Course Detail Page</option>
+                {assignablePages
+                  .filter((p) => p.key !== 'courses')
+                  .map((p) => (
+                    <option key={p.path} value={p.path}>
+                      {p.label} ({p.path})
+                    </option>
+                  ))}
+              </select>
+            </div>
+
+            <div>
               <label className="mb-1.5 block text-xs font-medium text-[#A98BFF]">
                 Pages Accessible to This Course
               </label>
@@ -682,6 +712,7 @@ export function CoursesAndPathsManagerPage() {
                       {Array.isArray(c.allowedPages)
                         ? `${c.allowedPages.length} pages`
                         : 'All enabled pages'}
+                      {c.landingPage ? ` • Opens: ${c.landingPage}` : ''}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">

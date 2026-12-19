@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { BookOpen, CheckCircle2, Clock, Lock, Route, Send } from 'lucide-react';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { ArrowRight, BookOpen, CheckCircle2, Clock, Lock, Route, Send } from 'lucide-react';
 import { Course } from '@genz-lms/shared';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
@@ -102,6 +102,10 @@ export function CoursesPage() {
             {courses.map((c) => {
               const isEnrolled = isStaff || enrolledIds.has(c.id);
               const isPending = pendingCourseIds.has(c.id);
+              const courseTarget =
+                isEnrolled && c.landingPage && c.landingPage.startsWith('/')
+                  ? c.landingPage
+                  : `/courses/${c.id}`;
               const doneCount = c.nodeIds.filter((id) => completedIds.has(id)).length;
               const pct = c.nodeIds.length > 0 ? Math.round((doneCount / c.nodeIds.length) * 100) : 0;
               return (
@@ -109,7 +113,7 @@ export function CoursesPage() {
                   key={c.id}
                   className="gz-glow-card gz-program-hover flex flex-col overflow-hidden rounded-2xl"
                 >
-                  <Link to={`/courses/${c.id}`}>
+                  <Link to={courseTarget}>
                     <SecureThumbnail
                       media={c.thumbnailMediaId ? mediaMap.get(c.thumbnailMediaId) : undefined}
                       className="h-40 w-full object-cover"
@@ -129,7 +133,7 @@ export function CoursesPage() {
                         {c.modules.length} modules • {formatDurationMinutes(c.estimatedMinutes)}
                       </span>
                     </div>
-                    <Link to={`/courses/${c.id}`}>
+                    <Link to={courseTarget}>
                       <h3 className="mt-2.5 font-display text-base font-bold text-[#F8F7FB] hover:text-[#1CB5FF]">
                         {c.title}
                       </h3>
@@ -138,17 +142,25 @@ export function CoursesPage() {
                       {c.shortDescription}
                     </p>
                     {isEnrolled ? (
-                      <div className="mt-4">
-                        <div className="flex justify-between text-[11px] text-[#F1EEF8]/60">
-                          <span>Progress</span>
-                          <span className="font-mono text-[#1CB5FF]">{pct}%</span>
+                      <div className="mt-4 space-y-2.5">
+                        <div>
+                          <div className="flex justify-between text-[11px] text-[#F1EEF8]/60">
+                            <span>Progress</span>
+                            <span className="font-mono text-[#1CB5FF]">{pct}%</span>
+                          </div>
+                          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-[#1CB5FF] via-[#7B42F6] to-[#D938E8]"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
                         </div>
-                        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-                          <div
-                            className="h-full rounded-full bg-gradient-to-r from-[#1CB5FF] via-[#7B42F6] to-[#D938E8]"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
+                        <Link
+                          to={courseTarget}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#1CB5FF] hover:underline"
+                        >
+                          Open Course <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
                       </div>
                     ) : (
                       <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
@@ -279,6 +291,17 @@ export function CourseDetailPage() {
     );
   }
 
+  // Redirect enrolled (non-staff) learners straight to the admin-configured course page
+  if (
+    isEnrolled &&
+    !isStaff &&
+    course.landingPage &&
+    course.landingPage.startsWith('/') &&
+    course.landingPage !== `/courses/${course.id}`
+  ) {
+    return <Navigate to={course.landingPage} replace />;
+  }
+
   return (
     <div className="space-y-6">
       <Link to="/courses" className="text-xs font-medium text-[#A98BFF] hover:text-[#1CB5FF]">
@@ -303,6 +326,17 @@ export function CourseDetailPage() {
         <p className="mt-3 text-xs text-[#A98BFF]">
           Instructor: {course.instructorName || 'Faculty'} • {formatDurationMinutes(course.estimatedMinutes)}
         </p>
+
+        {isStaff && course.landingPage && course.landingPage.startsWith('/') && (
+          <div className="mt-4">
+            <Link
+              to={course.landingPage}
+              className="gz-cyan-cta inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+            >
+              Open Configured Course Page ({course.landingPage}) <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        )}
 
         {!isEnrolled && (
           <div className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-[#1CB5FF]/30 bg-[#1CB5FF]/10 p-4">

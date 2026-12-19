@@ -199,6 +199,7 @@ export interface Course {
   modules: CourseModule[];
   nodeIds: string[];
   allowedPages?: string[];
+  landingPage?: string;
   instructorUid: string;
   instructorName?: string;
   status: PublicationStatus;
