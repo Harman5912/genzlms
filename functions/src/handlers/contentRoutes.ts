@@ -2,11 +2,13 @@ import {
   Announcement,
   Category,
   Course,
+  CourseApplication,
   LearningNode,
   LearningPath,
   NodePayloadSchema,
   RelationshipPayloadSchema,
 } from '@genz-lms/shared';
+import { FieldValue } from 'firebase-admin/firestore';
 import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../config/firebase';
@@ -492,6 +494,7 @@ const CourseSchema = z.object({
       })
     )
     .default([]),
+  allowedPages: z.array(z.string().max(100)).max(50).optional(),
   status: z.enum(['draft', 'scheduled', 'published', 'archived', 'hidden', 'restricted']),
   scheduledPublishAt: z.string().datetime().optional().nullable(),
   estimatedMinutes: z.number().int().min(1).default(60),
@@ -594,6 +597,170 @@ contentRouter.delete('/courses/:id', async (req, res) => {
       targetId: req.params.id,
     });
     res.json({ ok: true });
+  } catch (err) {
+    handleRouteError(res, err);
+  }
+});
+
+// -----------------------------------------------------------------------------
+// Course Applications (Multi-course self-application + Admin approval)
+// -----------------------------------------------------------------------------
+
+contentRouter.post('/courses/:id/apply', async (req, res) => {
+  try {
+    const actor = await authenticateRequest(req, { requiredPermission: 'lms:read_published' });
+    const courseId = req.params.id;
+    const courseSnap = await db.collection('courses').doc(courseId).get();
+    if (!courseSnap.exists) {
+      throw new HttpError(404, 'NOT_FOUND', 'Course not found.');
+    }
+    const course = courseSnap.data() as Course;
+    if (course.status !== 'published') {
+      throw new HttpError(400, 'COURSE_UNAVAILABLE', 'This course is not open for applications.');
+    }
+
+    const enrolled = actor.profile?.enrolledCourseIds || [];
+    if (enrolled.includes(courseId)) {
+      throw new HttpError(409, 'ALREADY_ENROLLED', 'You are already enrolled in this course.');
+    }
+
+    const existingPending = await db
+      .collection('courseApplications')
+      .where('uid', '==', actor.uid)
+      .where('courseId', '==', courseId)
+      .where('status', '==', 'pending')
+      .limit(1)
+      .get();
+    if (!existingPending.empty) {
+      throw new HttpError(409, 'APPLICATION_PENDING', 'You already have a pending application for this course.');
+    }
+
+    const msgSchema = z.object({ message: z.string().max(500).optional() });
+    const parsed = msgSchema.safeParse(req.body || {});
+    const message = parsed.success ? parsed.data.message?.trim() : undefined;
+
+    const nowIso = new Date().toISOString();
+    const ref = db.collection('courseApplications').doc();
+    const application: CourseApplication = {
+      id: ref.id,
+      uid: actor.uid,
+      userEmail: actor.email,
+      userDisplayName: actor.profile?.displayName || actor.email,
+      courseId,
+      courseTitle: course.title,
+      ...(message ? { message } : {}),
+      status: 'pending',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    await ref.set(application);
+
+    await recordAuditLog({
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      actorRole: actor.profile!.role,
+      action: 'course.application_submitted',
+      targetType: 'courseApplication',
+      targetId: ref.id,
+      metadata: { courseId, courseTitle: course.title },
+    });
+
+    res.status(201).json({ application });
+  } catch (err) {
+    handleRouteError(res, err);
+  }
+});
+
+contentRouter.get('/course-applications', async (req, res) => {
+  try {
+    const actor = await authenticateRequest(req, { requiredPermission: 'lms:read_published' });
+    const isManager = ['owner', 'admin', 'content_manager'].includes(actor.profile!.role);
+    const snap = isManager
+      ? await db.collection('courseApplications').orderBy('createdAt', 'desc').limit(300).get()
+      : await db
+          .collection('courseApplications')
+          .where('uid', '==', actor.uid)
+          .orderBy('createdAt', 'desc')
+          .limit(100)
+          .get();
+    res.json({ applications: snap.docs.map((d) => d.data()) });
+  } catch (err) {
+    handleRouteError(res, err);
+  }
+});
+
+contentRouter.post('/course-applications/:id/approve', async (req, res) => {
+  try {
+    const actor = await authenticateRequest(req, { requiredPermission: 'courses:manage' });
+    const appRef = db.collection('courseApplications').doc(req.params.id);
+    const appSnap = await appRef.get();
+    if (!appSnap.exists) {
+      throw new HttpError(404, 'NOT_FOUND', 'Course application not found.');
+    }
+
+    const appData = appSnap.data() as CourseApplication;
+    const nowIso = new Date().toISOString();
+    const userRef = db.collection('users').doc(appData.uid);
+
+    await Promise.all([
+      appRef.update({
+        status: 'approved',
+        reviewedBy: actor.uid,
+        reviewedByName: actor.profile!.displayName,
+        updatedAt: nowIso,
+      }),
+      userRef.update({
+        enrolledCourseIds: FieldValue.arrayUnion(appData.courseId),
+        updatedAt: nowIso,
+      }),
+    ]);
+
+    await recordAuditLog({
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      actorRole: actor.profile!.role,
+      action: 'course.application_approved',
+      targetType: 'courseApplication',
+      targetId: req.params.id,
+      metadata: { uid: appData.uid, courseId: appData.courseId, courseTitle: appData.courseTitle },
+    });
+
+    res.json({ ok: true, status: 'approved' });
+  } catch (err) {
+    handleRouteError(res, err);
+  }
+});
+
+contentRouter.post('/course-applications/:id/reject', async (req, res) => {
+  try {
+    const actor = await authenticateRequest(req, { requiredPermission: 'courses:manage' });
+    const appRef = db.collection('courseApplications').doc(req.params.id);
+    const appSnap = await appRef.get();
+    if (!appSnap.exists) {
+      throw new HttpError(404, 'NOT_FOUND', 'Course application not found.');
+    }
+
+    const appData = appSnap.data() as CourseApplication;
+    const nowIso = new Date().toISOString();
+    await appRef.update({
+      status: 'rejected',
+      reviewedBy: actor.uid,
+      reviewedByName: actor.profile!.displayName,
+      updatedAt: nowIso,
+    });
+
+    await recordAuditLog({
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      actorRole: actor.profile!.role,
+      action: 'course.application_rejected',
+      targetType: 'courseApplication',
+      targetId: req.params.id,
+      metadata: { uid: appData.uid, courseId: appData.courseId },
+    });
+
+    res.json({ ok: true, status: 'rejected' });
   } catch (err) {
     handleRouteError(res, err);
   }
@@ -764,6 +931,7 @@ contentRouter.post('/announcements', async (req, res) => {
       title: z.string().min(2).max(200),
       body: z.string().min(2).max(10000),
       audience: z.enum(['all', 'learners', 'staff']).default('all'),
+      courseIds: z.array(z.string().max(128)).max(50).optional().default([]),
       priority: z.enum(['normal', 'important', 'urgent']).default('normal'),
       isFeatured: z.boolean().default(false),
       status: z.enum(['draft', 'scheduled', 'published', 'archived']).default('published'),
@@ -782,6 +950,7 @@ contentRouter.post('/announcements', async (req, res) => {
       title: parsed.data.title,
       body: parsed.data.body,
       audience: parsed.data.audience,
+      courseIds: Array.from(new Set(parsed.data.courseIds || [])),
       priority: parsed.data.priority,
       isFeatured: parsed.data.isFeatured,
       status: parsed.data.status,

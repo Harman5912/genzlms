@@ -83,10 +83,12 @@ usersRouter.post('/invite', async (req, res) => {
     const expiresAt = new Date(now.getTime() + parsed.data.expiresInDays * 86_400_000).toISOString();
 
     const ref = db.collection('invitations').doc();
+    const enrolledCourseIds = Array.from(new Set(parsed.data.enrolledCourseIds || []));
     const record: Invitation = {
       id: ref.id,
       email,
       role: targetRole,
+      enrolledCourseIds,
       status: 'pending',
       tokenHash,
       invitedBy: actor.uid,
@@ -104,7 +106,7 @@ usersRouter.post('/invite', async (req, res) => {
       action: 'user.invited',
       targetType: 'invitation',
       targetId: ref.id,
-      metadata: { email, role: targetRole, expiresAt },
+      metadata: { email, role: targetRole, enrolledCourseIds, expiresAt },
     });
 
     const { appOrigin } = getEnvConfig();
@@ -170,10 +172,16 @@ usersRouter.post('/:uid/approve', async (req, res) => {
     const target = targetSnap.data() as UserProfile;
     const nextStatus: UserStatus = target.emailVerified ? 'active' : 'pending_verification';
     const nowIso = new Date().toISOString();
+    const coursesSchema = z.array(z.string().max(128)).max(50).optional();
+    const coursesParsed = coursesSchema.safeParse(req.body?.enrolledCourseIds);
+    const enrolledCourseIds = coursesParsed.success && coursesParsed.data
+      ? Array.from(new Set(coursesParsed.data))
+      : target.enrolledCourseIds || [];
 
     await targetRef.update({
       role: assignedRole,
       status: nextStatus,
+      enrolledCourseIds,
       approvedBy: actor.uid,
       updatedAt: nowIso,
     });
@@ -187,10 +195,10 @@ usersRouter.post('/:uid/approve', async (req, res) => {
       action: 'user.approved',
       targetType: 'user',
       targetId: req.params.uid,
-      metadata: { assignedRole, nextStatus },
+      metadata: { assignedRole, nextStatus, enrolledCourseIds },
     });
 
-    res.json({ ok: true, role: assignedRole, status: nextStatus });
+    res.json({ ok: true, role: assignedRole, status: nextStatus, enrolledCourseIds });
   } catch (err) {
     handleRouteError(res, err);
   }
@@ -337,6 +345,50 @@ usersRouter.patch('/:uid/role', async (req, res) => {
     });
 
     res.json({ ok: true, role: newRole });
+  } catch (err) {
+    handleRouteError(res, err);
+  }
+});
+
+usersRouter.patch('/:uid/courses', async (req, res) => {
+  try {
+    const actor = await authenticateRequest(req, { requiredPermission: 'users:approve' });
+    const schema = z.object({
+      enrolledCourseIds: z.array(z.string().max(128)).max(100),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      throw new HttpError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message || 'Invalid course list.');
+    }
+
+    const targetRef = db.collection('users').doc(req.params.uid);
+    const targetSnap = await targetRef.get();
+    if (!targetSnap.exists) {
+      throw new HttpError(404, 'USER_NOT_FOUND', 'User not found.');
+    }
+
+    const target = targetSnap.data() as UserProfile;
+    const enrolledCourseIds = Array.from(new Set(parsed.data.enrolledCourseIds));
+
+    await targetRef.update({
+      enrolledCourseIds,
+      updatedAt: new Date().toISOString(),
+    });
+
+    await recordAuditLog({
+      actorUid: actor.uid,
+      actorEmail: actor.email,
+      actorRole: actor.profile!.role,
+      action: 'user.courses_updated',
+      targetType: 'user',
+      targetId: req.params.uid,
+      metadata: {
+        previousCourseIds: target.enrolledCourseIds || [],
+        enrolledCourseIds,
+      },
+    });
+
+    res.json({ ok: true, enrolledCourseIds });
   } catch (err) {
     handleRouteError(res, err);
   }

@@ -145,6 +145,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /courseApplications/{applicationId} {
+      allow read: if isAdminOrOwner() || isContentStaff() ||
+        (isActiveUser() && resource.data.uid == request.auth.uid);
+      allow write: if false;
+    }
+
     // =========================================================================
     // Media Gallery Metadata (Drive-backed)
     // =========================================================================

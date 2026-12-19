@@ -14,6 +14,7 @@ import {
 import { MediaItem } from '@genz-lms/shared';
 import { getSecureMediaUrl } from '../../lib/api';
 import { formatBytes } from '../../lib/format';
+import { ProtectedSurface } from '../security/ContentProtection';
 import { Button } from '../ui/Primitives';
 
 export function MediaTypeIcon({
@@ -188,14 +189,17 @@ export function SecureVideoPlayer({
   }
 
   return (
-    <div className="gz-glow-card overflow-hidden rounded-2xl shadow-2xl">
+    <ProtectedSurface className="gz-glow-card overflow-hidden rounded-2xl shadow-2xl">
       <video
         ref={videoRef}
         src={streamUrl}
         controls
-        controlsList="nodownload"
+        controlsList="nodownload noplaybackrate noremoteplayback"
+        disablePictureInPicture
+        disableRemotePlayback
         preload="metadata"
         playsInline
+        onContextMenu={(e) => e.preventDefault()}
         onLoadedMetadata={handleLoadedMetadata}
         onTimeUpdate={() => emitProgress(false)}
         onPause={() => emitProgress(true)}
@@ -209,11 +213,17 @@ export function SecureVideoPlayer({
         onError={() => setError('Video stream interrupted or media file unavailable in Drive.')}
         className="aspect-video w-full bg-black"
       />
-    </div>
+    </ProtectedSurface>
   );
 }
 
-export function SecureDocumentViewer({ media }: { media: MediaItem }) {
+export function SecureDocumentViewer({
+  media,
+  allowDownload = false,
+}: {
+  media: MediaItem;
+  allowDownload?: boolean;
+}) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -262,21 +272,23 @@ export function SecureDocumentViewer({ media }: { media: MediaItem }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {previewUrl && media.mediaType === 'pdf' && (
-            <a
-              href={previewUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#A98BFF]/35 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-[#F8F7FB] hover:bg-white/[0.12]"
-            >
-              <ExternalLink className="h-3.5 w-3.5" /> Open Tab
-            </a>
-          )}
-          <Button size="sm" variant="outline" onClick={handleDownload}>
-            <Download className="h-3.5 w-3.5" /> Download
-          </Button>
-        </div>
+        {allowDownload && (
+          <div className="flex items-center gap-2">
+            {previewUrl && media.mediaType === 'pdf' && (
+              <a
+                href={previewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#A98BFF]/35 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-[#F8F7FB] hover:bg-white/[0.12]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" /> Open Tab
+              </a>
+            )}
+            <Button size="sm" variant="outline" onClick={handleDownload}>
+              <Download className="h-3.5 w-3.5" /> Download
+            </Button>
+          </div>
+        )}
       </div>
 
       {error && <div className="p-4 text-xs text-rose-300">{error}</div>}
@@ -286,17 +298,24 @@ export function SecureDocumentViewer({ media }: { media: MediaItem }) {
       )}
 
       {!loading && previewUrl && media.mediaType === 'pdf' && (
-        <iframe
-          src={previewUrl}
-          title={media.fileName}
-          className="h-[520px] w-full border-0 bg-[#080c1f]"
-        />
+        <ProtectedSurface>
+          <iframe
+            src={`${previewUrl}#toolbar=0&navpanes=0`}
+            title={media.fileName}
+            className="h-[520px] w-full border-0 bg-[#080c1f]"
+          />
+        </ProtectedSurface>
       )}
 
       {!loading && previewUrl && media.mediaType === 'image' && (
-        <div className="flex justify-center bg-black/70 p-4">
-          <img src={previewUrl} alt={media.fileName} className="max-h-[480px] rounded-lg object-contain" />
-        </div>
+        <ProtectedSurface className="flex justify-center bg-black/70 p-4">
+          <img
+            src={previewUrl}
+            alt={media.fileName}
+            draggable={false}
+            className="max-h-[480px] rounded-lg object-contain"
+          />
+        </ProtectedSurface>
       )}
 
       {!loading && previewUrl && media.mediaType === 'audio' && (

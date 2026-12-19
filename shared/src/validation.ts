@@ -187,5 +187,6 @@ export const RelationshipPayloadSchema = z.object({
 export const InvitationCreateSchema = z.object({
   email: z.string().email().max(200),
   role: z.enum(['owner', 'admin', 'content_manager', 'media_contributor', 'learner']),
+  enrolledCourseIds: z.array(z.string().max(128)).max(50).optional().default([]),
   expiresInDays: z.number().int().min(1).max(90).default(14),
 });

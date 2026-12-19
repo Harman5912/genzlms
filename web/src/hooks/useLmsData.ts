@@ -11,6 +11,7 @@ import {
   Bookmark,
   Category,
   Course,
+  CourseApplication,
   LearningNode,
   LearningPath,
   LearningProgress,
@@ -234,4 +235,37 @@ export function useAnnouncements(includeAllForStaff = false) {
   }, [staffMode]);
 
   return announcements;
+}
+
+export function useCourseApplications(includeAllForStaff = false) {
+  const { profile, can } = useAuth();
+  const [applications, setApplications] = useState<CourseApplication[]>([]);
+  const [loading, setLoading] = useState(true);
+  const staffMode = includeAllForStaff && (can('courses:manage') || can('users:approve'));
+
+  useEffect(() => {
+    if (!profile?.uid) {
+      setApplications([]);
+      setLoading(false);
+      return;
+    }
+    const q = staffMode
+      ? query(collection(db, 'courseApplications'), orderBy('createdAt', 'desc'))
+      : query(
+          collection(db, 'courseApplications'),
+          where('uid', '==', profile.uid),
+          orderBy('createdAt', 'desc')
+        );
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        setApplications(snap.docs.map((d) => d.data() as CourseApplication));
+        setLoading(false);
+      },
+      () => setLoading(false)
+    );
+    return () => unsub();
+  }, [profile?.uid, staffMode]);
+
+  return { applications, loading };
 }

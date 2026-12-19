@@ -685,3 +685,52 @@ body {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   Content Protection & Anti-Capture Deterrence
+   ========================================================================== */
+@keyframes gzWatermarkDrift {
+  0%   { top: 10%; left: 6%;  transform: rotate(-14deg); }
+  25%  { top: 24%; left: 52%; transform: rotate(-10deg); }
+  50%  { top: 72%; left: 48%; transform: rotate(-14deg); }
+  75%  { top: 64%; left: 8%;  transform: rotate(-8deg);  }
+  100% { top: 10%; left: 6%;  transform: rotate(-14deg); }
+}
+
+@keyframes gzWatermarkDriftAlt {
+  0%   { top: 78%; left: 58%; transform: rotate(-12deg); }
+  50%  { top: 16%; left: 12%; transform: rotate(-16deg); }
+  100% { top: 78%; left: 58%; transform: rotate(-12deg); }
+}
+
+.gz-watermark-drift {
+  animation: gzWatermarkDrift 26s ease-in-out infinite;
+}
+
+.gz-watermark-drift-alt {
+  animation: gzWatermarkDriftAlt 32s ease-in-out infinite;
+}
+
+.gz-protected-surface img,
+.gz-protected-surface video {
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media print {
+  .gz-protected-surface,
+  main,
+  video,
+  iframe {
+    display: none !important;
+  }
+  body::after {
+    content: "Protected GenZSchool LMS content cannot be printed or exported.";
+    display: block;
+    padding: 4rem 2rem;
+    text-align: center;
+    font-size: 1.25rem;
+    color: #000;
+  }
+}

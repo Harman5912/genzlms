@@ -107,11 +107,13 @@ authRouter.post('/bootstrap', async (req, res) => {
     let status: UserStatus = 'pending_approval';
     let invitedBy: string | undefined;
     let invitationId: string | undefined;
+    let enrolledCourseIds: string[] = [];
 
     if (matchedInviteDoc) {
       const invite = matchedInviteDoc.data() as {
         email: string;
         role: UserRole;
+        enrolledCourseIds?: string[];
         expiresAt: string;
         invitedBy: string;
       };
@@ -131,6 +133,7 @@ authRouter.post('/bootstrap', async (req, res) => {
       status = ctx.emailVerified ? 'active' : 'pending_verification';
       invitedBy = invite.invitedBy;
       invitationId = matchedInviteDoc.id;
+      enrolledCourseIds = Array.isArray(invite.enrolledCourseIds) ? invite.enrolledCourseIds : [];
 
       await matchedInviteDoc.ref.update({
         status: 'accepted',
@@ -167,6 +170,7 @@ authRouter.post('/bootstrap', async (req, res) => {
         interestedCategories: [],
         dailyGoalMinutes: 30,
       },
+      enrolledCourseIds,
       ...(invitedBy ? { invitedBy } : {}),
       ...(invitationId ? { invitationId } : {}),
       createdAt: nowIso,

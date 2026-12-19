@@ -9,6 +9,7 @@ import { useToast } from '../../contexts/ToastContext';
 import {
   useAnnouncements,
   useCategories,
+  useCourses,
   usePublishedNodes,
   useUserBookmarks,
   useUserProgress,
@@ -188,9 +189,26 @@ export function BookmarksPage() {
 }
 
 export function AnnouncementsPage() {
+  const { profile, can } = useAuth();
   const { siteContent } = useSettings();
   const copy = siteContent.pages.announcements;
-  const announcements = useAnnouncements(false);
+  const allAnnouncements = useAnnouncements(false);
+  const { courses } = useCourses(false);
+
+  const isStaff = can('admin:access');
+  const enrolledSet = useMemo(
+    () => new Set(profile?.enrolledCourseIds || []),
+    [profile?.enrolledCourseIds]
+  );
+  const courseMap = useMemo(() => new Map(courses.map((c) => [c.id, c.title])), [courses]);
+
+  const announcements = useMemo(() => {
+    if (isStaff) return allAnnouncements;
+    return allAnnouncements.filter((a) => {
+      if (!Array.isArray(a.courseIds) || a.courseIds.length === 0) return true;
+      return a.courseIds.some((cid) => enrolledSet.has(cid));
+    });
+  }, [allAnnouncements, enrolledSet, isStaff]);
 
   return (
     <div className="space-y-6">
@@ -204,14 +222,14 @@ export function AnnouncementsPage() {
         <EmptyState
           icon={<Bell className="h-6 w-6" />}
           title={copy.emptyTitle || 'No announcements yet'}
-          description={copy.emptyDescription || 'Published announcements will appear here.'}
+          description={copy.emptyDescription || 'Announcements for your enrolled courses will appear here.'}
         />
       ) : (
         <div className="space-y-4">
           {announcements.map((a) => (
             <Card key={a.id} className="p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge
                     variant={
                       a.priority === 'urgent'
@@ -223,7 +241,15 @@ export function AnnouncementsPage() {
                   >
                     {a.priority}
                   </Badge>
-                  <Badge variant="primary">{a.audience}</Badge>
+                  {Array.isArray(a.courseIds) && a.courseIds.length > 0 ? (
+                    a.courseIds.map((cid) => (
+                      <Badge key={cid} variant="primary">
+                        {courseMap.get(cid) || 'Course'}
+                      </Badge>
+                    ))
+                  ) : (
+                    <Badge variant="neutral">All Courses</Badge>
+                  )}
                 </div>
                 <span className="text-xs text-[#F1EEF8]/55">
                   {formatDateTime(a.publishedAt || a.createdAt)}

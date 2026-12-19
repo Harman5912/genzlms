@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import {
   AuditLog,
+  BUILTIN_LEARNER_PAGES,
   BackgroundAnimationType,
   Course,
   DriveIntegrationStatus,
@@ -26,6 +27,7 @@ import { useToast } from '../../contexts/ToastContext';
 import {
   useAnnouncements,
   useCategories,
+  useCourseApplications,
   useCourses,
   useLearningPaths,
   useMediaLibrary,
@@ -339,39 +341,114 @@ export function KnowledgeGraphEditorPage() {
 // 4. Courses & Learning Paths Manager
 // =============================================================================
 export function CoursesAndPathsManagerPage() {
+  const { siteContent } = useSettings();
   const { courses } = useCourses(true);
+  const { applications } = useCourseApplications(true);
   const { paths } = useLearningPaths(true);
   const { nodes } = usePublishedNodes(true);
   const categories = useCategories();
   const { pushToast } = useToast();
 
+  const assignablePages = [
+    ...BUILTIN_LEARNER_PAGES.filter((p) => siteContent.navigation.enabledPages[p.key]).map((p) => ({
+      key: p.key,
+      label: siteContent.navigation.labels[p.key] || p.defaultLabel,
+      locked: Boolean(p.alwaysAccessible),
+    })),
+    ...(siteContent.navigation.customPages || [])
+      .filter((p) => p.enabled)
+      .map((p) => ({ key: `custom:${p.id}`, label: `${p.label} (Custom)`, locked: false })),
+  ];
+
+  const defaultAllowedPages = assignablePages.map((p) => p.key);
+
+  const [editingCourseId, setEditingCourseId] = useState<string | null>(null);
   const [courseTitle, setCourseTitle] = useState('');
   const [courseDesc, setCourseDesc] = useState('');
+  const [courseDifficulty, setCourseDifficulty] = useState<'beginner' | 'intermediate' | 'advanced'>('beginner');
+  const [courseMinutes, setCourseMinutes] = useState(90);
+  const [courseStatus, setCourseStatus] = useState<'published' | 'draft'>('published');
   const [courseNodes, setCourseNodes] = useState<string[]>([]);
+  const [courseAllowedPages, setCourseAllowedPages] = useState<string[]>(defaultAllowedPages);
+  const [savingCourse, setSavingCourse] = useState(false);
 
   const [pathTitle, setPathTitle] = useState('');
   const [pathDesc, setPathDesc] = useState('');
   const [pathNodes, setPathNodes] = useState<string[]>([]);
 
-  const createCourse = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await apiRequest('/content/courses', {
-      method: 'POST',
-      body: {
-        title: courseTitle,
-        shortDescription: courseDesc,
-        fullDescription: courseDesc,
-        categoryId: categories[0]?.id || 'general',
-        difficulty: 'beginner',
-        status: 'published',
-        modules: [{ id: 'mod_1', title: 'Core Curriculum', order: 1, nodeIds: courseNodes }],
-        estimatedMinutes: 90,
-      },
-    });
+  const showPathsManager = siteContent.navigation.enabledPages.learningPaths || paths.length > 0;
+  const pendingApplications = applications.filter((a) => a.status === 'pending');
+
+  const resetCourseForm = () => {
+    setEditingCourseId(null);
     setCourseTitle('');
     setCourseDesc('');
+    setCourseDifficulty('beginner');
+    setCourseMinutes(90);
+    setCourseStatus('published');
     setCourseNodes([]);
-    pushToast({ type: 'success', title: 'Course created & published' });
+    setCourseAllowedPages(defaultAllowedPages);
+  };
+
+  const startEditCourse = (c: Course) => {
+    setEditingCourseId(c.id);
+    setCourseTitle(c.title);
+    setCourseDesc(c.shortDescription || c.fullDescription || '');
+    setCourseDifficulty(c.difficulty);
+    setCourseMinutes(c.estimatedMinutes || 90);
+    setCourseStatus(c.status === 'published' ? 'published' : 'draft');
+    setCourseNodes(c.nodeIds || []);
+    setCourseAllowedPages(
+      Array.isArray(c.allowedPages) ? c.allowedPages : defaultAllowedPages
+    );
+  };
+
+  const toggleAllowedPage = (pageKey: string, locked: boolean) => {
+    if (locked) return;
+    setCourseAllowedPages((prev) =>
+      prev.includes(pageKey) ? prev.filter((k) => k !== pageKey) : [...prev, pageKey]
+    );
+  };
+
+  const saveCourse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingCourse(true);
+    try {
+      const allowedPages = Array.from(new Set([...courseAllowedPages, 'courses', 'profile']));
+      const payload = {
+        title: courseTitle.trim(),
+        shortDescription: courseDesc.trim(),
+        fullDescription: courseDesc.trim(),
+        categoryId: categories[0]?.id || 'general',
+        difficulty: courseDifficulty,
+        status: courseStatus,
+        modules: [{ id: 'mod_1', title: 'Core Curriculum', order: 1, nodeIds: courseNodes }],
+        allowedPages,
+        estimatedMinutes: Number(courseMinutes) || 90,
+      };
+      if (editingCourseId) {
+        await apiRequest(`/content/courses/${encodeURIComponent(editingCourseId)}`, {
+          method: 'PATCH',
+          body: payload,
+        });
+        pushToast({ type: 'success', title: 'Course updated' });
+      } else {
+        await apiRequest('/content/courses', {
+          method: 'POST',
+          body: payload,
+        });
+        pushToast({ type: 'success', title: 'Course created' });
+      }
+      resetCourseForm();
+    } catch (err: unknown) {
+      pushToast({
+        type: 'error',
+        title: 'Save failed',
+        description: err instanceof Error ? err.message : 'Unable to save course.',
+      });
+    } finally {
+      setSavingCourse(false);
+    }
   };
 
   const createPath = async (e: React.FormEvent) => {
@@ -395,18 +472,84 @@ export function CoursesAndPathsManagerPage() {
     pushToast({ type: 'success', title: 'Learning path created & published' });
   };
 
+  const handleApplicationAction = async (appId: string, action: 'approve' | 'reject') => {
+    try {
+      await apiRequest(`/content/course-applications/${encodeURIComponent(appId)}/${action}`, {
+        method: 'POST',
+      });
+      pushToast({
+        type: action === 'approve' ? 'success' : 'info',
+        title: action === 'approve' ? 'Application approved' : 'Application rejected',
+      });
+    } catch (err: unknown) {
+      pushToast({
+        type: 'error',
+        title: 'Action failed',
+        description: err instanceof Error ? err.message : 'Error.',
+      });
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Curriculum Assembly"
-        title="Courses & Learning Paths"
-        description="Assemble published learning nodes into structured courses and ordered learning paths."
+        title="Courses & Page Access"
+        description="Create and manage courses, configure which pages each course grants access to, and approve learner course applications."
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      {pendingApplications.length > 0 && (
+        <Card className="space-y-3 border-amber-400/35 bg-amber-500/10 p-5">
+          <h2 className="font-display text-sm font-bold text-amber-200">
+            Pending Course Applications ({pendingApplications.length})
+          </h2>
+          <div className="space-y-2">
+            {pendingApplications.map((app) => (
+              <div
+                key={app.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/25 bg-black/40 px-4 py-3 text-xs"
+              >
+                <div>
+                  <p className="font-bold text-[#F8F7FB]">
+                    {app.userDisplayName}{' '}
+                    <span className="font-normal text-[#F1EEF8]/60">({app.userEmail})</span>
+                  </p>
+                  <p className="text-[#1CB5FF]">Applying for: {app.courseTitle}</p>
+                  {app.message && (
+                    <p className="mt-0.5 text-[#F1EEF8]/70">&ldquo;{app.message}&rdquo;</p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button size="sm" variant="cyan" onClick={() => handleApplicationAction(app.id, 'approve')}>
+                    Approve
+                  </Button>
+                  <Button size="sm" variant="danger" onClick={() => handleApplicationAction(app.id, 'reject')}>
+                    Reject
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      <div className={`grid gap-6 ${showPathsManager ? 'lg:grid-cols-2' : 'lg:grid-cols-[1.2fr_1fr]'}`}>
         <Card className="space-y-4 p-6">
-          <h2 className="font-display text-base font-bold text-[#F8F7FB]">Create Course</h2>
-          <form onSubmit={createCourse} className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-base font-bold text-[#F8F7FB]">
+              {editingCourseId ? 'Edit Course' : 'Create Course'}
+            </h2>
+            {editingCourseId && (
+              <button
+                type="button"
+                onClick={resetCourseForm}
+                className="text-xs font-medium text-[#A98BFF] hover:underline cursor-pointer"
+              >
+                Cancel Edit
+              </button>
+            )}
+          </div>
+          <form onSubmit={saveCourse} className="space-y-3">
             <input
               type="text"
               required
@@ -423,90 +566,193 @@ export function CoursesAndPathsManagerPage() {
               placeholder="Course description"
               className="gz-input w-full rounded-xl px-3 py-2 text-xs"
             />
-            <select
-              multiple
-              value={courseNodes}
-              onChange={(e) =>
-                setCourseNodes(Array.from(e.target.selectedOptions).map((o) => o.value))
-              }
-              className="gz-input h-28 w-full rounded-xl px-3 py-2 text-xs"
-            >
-              {nodes.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.title}
-                </option>
-              ))}
-            </select>
-            <Button type="submit" variant="cyan" size="sm">Create &amp; Publish Course</Button>
-          </form>
+            <div className="grid grid-cols-3 gap-2">
+              <select
+                value={courseDifficulty}
+                onChange={(e) => setCourseDifficulty(e.target.value as 'beginner' | 'intermediate' | 'advanced')}
+                className="gz-input rounded-xl px-2.5 py-2 text-xs"
+              >
+                <option value="beginner">Beginner</option>
+                <option value="intermediate">Intermediate</option>
+                <option value="advanced">Advanced</option>
+              </select>
+              <input
+                type="number"
+                min={5}
+                value={courseMinutes}
+                onChange={(e) => setCourseMinutes(Number(e.target.value))}
+                placeholder="Minutes"
+                className="gz-input rounded-xl px-2.5 py-2 text-xs"
+              />
+              <select
+                value={courseStatus}
+                onChange={(e) => setCourseStatus(e.target.value as 'published' | 'draft')}
+                className="gz-input rounded-xl px-2.5 py-2 text-xs"
+              >
+                <option value="published">Published</option>
+                <option value="draft">Draft</option>
+              </select>
+            </div>
 
-          <div className="space-y-2 border-t border-white/10 pt-3 text-xs">
-            {courses.map((c: Course) => (
-              <div key={c.id} className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2">
-                <span className="font-semibold text-[#F8F7FB]">{c.title}</span>
-                <button
-                  type="button"
-                  onClick={() => apiRequest(`/content/courses/${c.id}`, { method: 'DELETE' })}
-                  className="text-rose-400 hover:underline cursor-pointer"
-                >
-                  Delete
-                </button>
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[#A98BFF]">
+                Pages Accessible to This Course
+              </label>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {assignablePages.map((p) => {
+                  const checked = p.locked || courseAllowedPages.includes(p.key);
+                  return (
+                    <label
+                      key={p.key}
+                      className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition ${
+                        checked
+                          ? 'border-[#1CB5FF]/40 bg-[#1CB5FF]/10 text-[#F8F7FB]'
+                          : 'border-white/10 bg-white/[0.03] text-[#F1EEF8]/65'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={p.locked}
+                        onChange={() => toggleAllowedPage(p.key, p.locked)}
+                      />
+                      <span className="truncate">{p.label}</span>
+                    </label>
+                  );
+                })}
               </div>
-            ))}
-          </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#F1EEF8]/75">
+                Included Learning Nodes (hold Ctrl/Cmd to select multiple)
+              </label>
+              <select
+                multiple
+                value={courseNodes}
+                onChange={(e) =>
+                  setCourseNodes(Array.from(e.target.selectedOptions).map((o) => o.value))
+                }
+                className="gz-input h-28 w-full rounded-xl px-3 py-2 text-xs"
+              >
+                {nodes.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <Button type="submit" variant="cyan" size="sm" loading={savingCourse}>
+              {editingCourseId ? 'Save Course Changes' : 'Create Course'}
+            </Button>
+          </form>
         </Card>
 
-        <Card className="space-y-4 p-6">
-          <h2 className="font-display text-base font-bold text-[#F8F7FB]">Create Learning Path</h2>
-          <form onSubmit={createPath} className="space-y-3">
-            <input
-              type="text"
-              required
-              value={pathTitle}
-              onChange={(e) => setPathTitle(e.target.value)}
-              placeholder="Learning path title"
-              className="gz-input w-full rounded-xl px-3 py-2 text-xs"
-            />
-            <textarea
-              rows={2}
-              required
-              value={pathDesc}
-              onChange={(e) => setPathDesc(e.target.value)}
-              placeholder="Learning path description"
-              className="gz-input w-full rounded-xl px-3 py-2 text-xs"
-            />
-            <select
-              multiple
-              value={pathNodes}
-              onChange={(e) =>
-                setPathNodes(Array.from(e.target.selectedOptions).map((o) => o.value))
-              }
-              className="gz-input h-28 w-full rounded-xl px-3 py-2 text-xs"
-            >
-              {nodes.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.title}
-                </option>
-              ))}
-            </select>
-            <Button type="submit" variant="cyan" size="sm">Create &amp; Publish Path</Button>
-          </form>
-
-          <div className="space-y-2 border-t border-white/10 pt-3 text-xs">
-            {paths.map((p) => (
-              <div key={p.id} className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2">
-                <span className="font-semibold text-[#F8F7FB]">{p.title}</span>
-                <button
-                  type="button"
-                  onClick={() => apiRequest(`/content/learning-paths/${p.id}`, { method: 'DELETE' })}
-                  className="text-rose-400 hover:underline cursor-pointer"
+        <Card className="space-y-3 p-6">
+          <h2 className="font-display text-base font-bold text-[#F8F7FB]">
+            Existing Courses ({courses.length})
+          </h2>
+          {courses.length === 0 ? (
+            <p className="text-xs text-[#F1EEF8]/55">No courses created yet.</p>
+          ) : (
+            <div className="space-y-2 text-xs">
+              {courses.map((c: Course) => (
+                <div
+                  key={c.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-3"
                 >
-                  Delete
-                </button>
-              </div>
-            ))}
-          </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate font-semibold text-[#F8F7FB]">{c.title}</span>
+                      <Badge variant={c.status === 'published' ? 'success' : 'neutral'}>
+                        {c.status}
+                      </Badge>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-[#F1EEF8]/60">
+                      {c.nodeIds?.length || 0} nodes •{' '}
+                      {Array.isArray(c.allowedPages)
+                        ? `${c.allowedPages.length} pages`
+                        : 'All enabled pages'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => startEditCourse(c)}
+                      className="text-[#1CB5FF] hover:underline cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => apiRequest(`/content/courses/${c.id}`, { method: 'DELETE' })}
+                      className="text-rose-400 hover:underline cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </Card>
+
+        {showPathsManager && (
+          <Card className="space-y-4 p-6 lg:col-span-2">
+            <h2 className="font-display text-base font-bold text-[#F8F7FB]">
+              Learning Paths {siteContent.navigation.enabledPages.learningPaths ? '' : '(Hidden from Sidebar)'}
+            </h2>
+            <form onSubmit={createPath} className="space-y-3">
+              <input
+                type="text"
+                required
+                value={pathTitle}
+                onChange={(e) => setPathTitle(e.target.value)}
+                placeholder="Learning path title"
+                className="gz-input w-full rounded-xl px-3 py-2 text-xs"
+              />
+              <textarea
+                rows={2}
+                required
+                value={pathDesc}
+                onChange={(e) => setPathDesc(e.target.value)}
+                placeholder="Learning path description"
+                className="gz-input w-full rounded-xl px-3 py-2 text-xs"
+              />
+              <select
+                multiple
+                value={pathNodes}
+                onChange={(e) =>
+                  setPathNodes(Array.from(e.target.selectedOptions).map((o) => o.value))
+                }
+                className="gz-input h-28 w-full rounded-xl px-3 py-2 text-xs"
+              >
+                {nodes.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.title}
+                  </option>
+                ))}
+              </select>
+              <Button type="submit" variant="cyan" size="sm">Create &amp; Publish Path</Button>
+            </form>
+
+            <div className="space-y-2 border-t border-white/10 pt-3 text-xs">
+              {paths.map((p) => (
+                <div key={p.id} className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2">
+                  <span className="font-semibold text-[#F8F7FB]">{p.title}</span>
+                  <button
+                    type="button"
+                    onClick={() => apiRequest(`/content/learning-paths/${p.id}`, { method: 'DELETE' })}
+                    className="text-rose-400 hover:underline cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
       </div>
     </div>
   );
@@ -708,20 +954,29 @@ export function CategoriesTagsPage() {
 // =============================================================================
 export function AnnouncementsManagerPage() {
   const announcements = useAnnouncements(true);
+  const { courses } = useCourses(true);
   const { pushToast } = useToast();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [priority, setPriority] = useState<'normal' | 'important' | 'urgent'>('normal');
+  const [courseIds, setCourseIds] = useState<string[]>([]);
   const [isFeatured, setIsFeatured] = useState(false);
+
+  const courseNameMap = new Map(courses.map((c) => [c.id, c.title]));
+
+  const toggleCourse = (id: string) => {
+    setCourseIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     await apiRequest('/content/announcements', {
       method: 'POST',
-      body: { title, body, priority, isFeatured, status: 'published' },
+      body: { title, body, priority, courseIds, isFeatured, status: 'published' },
     });
     setTitle('');
     setBody('');
+    setCourseIds([]);
     pushToast({ type: 'success', title: 'Announcement published' });
   };
 
@@ -730,7 +985,7 @@ export function AnnouncementsManagerPage() {
       <PageHeader
         eyebrow="Communications"
         title="Announcements"
-        description="Broadcast campus updates and featured notices to learners and staff."
+        description="Broadcast updates to specific courses (learners only see announcements for courses they are enrolled in) or leave unchecked for all members."
       />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6">
@@ -752,6 +1007,37 @@ export function AnnouncementsManagerPage() {
               placeholder="Announcement details..."
               className="gz-input w-full rounded-xl px-3.5 py-2 text-xs"
             />
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[#A98BFF]">
+                Target Courses (leave all unchecked for Global / All Members)
+              </label>
+              {courses.length === 0 ? (
+                <p className="text-[11px] text-[#F1EEF8]/50">No courses created yet — announcement will be visible to all.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {courses.map((c) => {
+                    const checked = courseIds.includes(c.id);
+                    return (
+                      <label
+                        key={c.id}
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${
+                          checked
+                            ? 'border-[#1CB5FF]/50 bg-[#1CB5FF]/15 text-[#1CB5FF]'
+                            : 'border-white/10 bg-white/[0.03] text-[#F1EEF8]/70'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleCourse(c.id)}
+                        />
+                        <span>{c.title}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
             <div className="flex items-center gap-4">
               <select
                 value={priority}
@@ -779,7 +1065,7 @@ export function AnnouncementsManagerPage() {
           <h2 className="font-display text-base font-bold text-[#F8F7FB]">Published Announcements</h2>
           {announcements.map((a) => (
             <div key={a.id} className="rounded-xl border border-white/10 bg-white/[0.04] p-3 text-xs">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-[#F8F7FB]">{a.title}</span>
                 <button
                   type="button"
@@ -789,7 +1075,18 @@ export function AnnouncementsManagerPage() {
                   Delete
                 </button>
               </div>
-              <p className="mt-1 text-[#F1EEF8]/70">{a.body}</p>
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {Array.isArray(a.courseIds) && a.courseIds.length > 0 ? (
+                  a.courseIds.map((cid) => (
+                    <Badge key={cid} variant="primary">
+                      {courseNameMap.get(cid) || cid}
+                    </Badge>
+                  ))
+                ) : (
+                  <Badge variant="neutral">All Courses</Badge>
+                )}
+              </div>
+              <p className="mt-1.5 text-[#F1EEF8]/70">{a.body}</p>
             </div>
           ))}
         </Card>

@@ -6,7 +6,8 @@ import { ToastProvider } from './contexts/ToastContext';
 import { AdminLayout } from './components/layout/AdminLayout';
 import { ErrorBoundary } from './components/layout/ErrorBoundary';
 import { LearnerLayout } from './components/layout/LearnerLayout';
-import { ProtectedRoute } from './components/layout/ProtectedRoute';
+import { PageAccessGate, ProtectedRoute } from './components/layout/ProtectedRoute';
+import { CustomPage } from './pages/lms/CustomPage';
 import {
   LoginPage,
   RegisterPage,
@@ -70,20 +71,21 @@ export function App() {
                     </ProtectedRoute>
                   }
                 >
-                  <Route path="/dashboard" element={<DashboardPage />} />
-                  <Route path="/daily-learning" element={<DailyLearningPage />} />
-                  <Route path="/explore" element={<ExploreTopicsPage />} />
+                  <Route path="/dashboard" element={<PageAccessGate pageKey="dashboard"><DashboardPage /></PageAccessGate>} />
+                  <Route path="/daily-learning" element={<PageAccessGate pageKey="dailyLearning"><DailyLearningPage /></PageAccessGate>} />
+                  <Route path="/explore" element={<PageAccessGate pageKey="explore"><ExploreTopicsPage /></PageAccessGate>} />
                   <Route path="/courses" element={<CoursesPage />} />
                   <Route path="/courses/:courseId" element={<CourseDetailPage />} />
-                  <Route path="/learning-paths" element={<LearningPathsPage />} />
-                  <Route path="/learning-paths/:pathId" element={<LearningPathDetailPage />} />
-                  <Route path="/knowledge-graph" element={<KnowledgeGraphPage />} />
-                  <Route path="/gallery" element={<MediaGalleryPage />} />
-                  <Route path="/my-learning" element={<MyLearningPage />} />
-                  <Route path="/bookmarks" element={<BookmarksPage />} />
-                  <Route path="/announcements" element={<AnnouncementsPage />} />
+                  <Route path="/learning-paths" element={<PageAccessGate pageKey="learningPaths"><LearningPathsPage /></PageAccessGate>} />
+                  <Route path="/learning-paths/:pathId" element={<PageAccessGate pageKey="learningPaths"><LearningPathDetailPage /></PageAccessGate>} />
+                  <Route path="/knowledge-graph" element={<PageAccessGate pageKey="knowledgeGraph"><KnowledgeGraphPage /></PageAccessGate>} />
+                  <Route path="/gallery" element={<PageAccessGate pageKey="gallery"><MediaGalleryPage /></PageAccessGate>} />
+                  <Route path="/my-learning" element={<PageAccessGate pageKey="myLearning"><MyLearningPage /></PageAccessGate>} />
+                  <Route path="/bookmarks" element={<PageAccessGate pageKey="bookmarks"><BookmarksPage /></PageAccessGate>} />
+                  <Route path="/announcements" element={<PageAccessGate pageKey="announcements"><AnnouncementsPage /></PageAccessGate>} />
                   <Route path="/profile" element={<ProfilePage />} />
                   <Route path="/node/:nodeId" element={<NodeDetailPage />} />
+                  <Route path="/page/:slug" element={<CustomPage />} />
                 </Route>
 
                 {/* Protected Separate Admin Control Panel Routes */}

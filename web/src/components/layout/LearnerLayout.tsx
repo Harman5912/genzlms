@@ -5,6 +5,7 @@ import {
   Bookmark,
   BookOpen,
   Compass,
+  FileText,
   FolderKanban,
   GraduationCap,
   LayoutDashboard,
@@ -20,33 +21,47 @@ import {
 } from 'lucide-react';
 import { ROLE_LABELS } from '@genz-lms/shared';
 import { useAuth } from '../../contexts/AuthContext';
+import { usePageAccess } from '../../hooks/usePageAccess';
 import { useSettings } from '../../contexts/SettingsContext';
 import { BrandLogo } from '../brand/BrandLogo';
 import { GlowingBackground } from '../effects/GlowingBackground';
+import { GlobalCaptureGuard } from '../security/ContentProtection';
 import { LmsFooter } from './LmsFooter';
 
 export function LearnerLayout() {
   const { profile, can, logout } = useAuth();
   const { settings, siteContent } = useSettings();
+  const { canAccessPage, customPages } = usePageAccess();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   const { navigation } = siteContent;
 
-  const navItems = [
-    { to: '/dashboard', label: navigation.labels.dashboard, icon: LayoutDashboard, show: true },
-    { to: '/daily-learning', label: navigation.labels.dailyLearning, icon: Sparkles, show: true },
-    { to: '/explore', label: navigation.labels.explore, icon: Compass, show: true },
-    { to: '/courses', label: navigation.labels.courses, icon: BookOpen, show: true },
-    { to: '/learning-paths', label: navigation.labels.learningPaths, icon: Route, show: true },
-    { to: '/knowledge-graph', label: navigation.labels.knowledgeGraph, icon: Network, show: true },
-    { to: '/gallery', label: navigation.labels.gallery, icon: FolderKanban, show: can('lms:view_gallery') },
-    { to: '/my-learning', label: navigation.labels.myLearning, icon: GraduationCap, show: true },
-    { to: '/bookmarks', label: navigation.labels.bookmarks, icon: Bookmark, show: can('lms:bookmark') },
-    { to: '/announcements', label: navigation.labels.announcements, icon: Bell, show: true },
-    { to: '/profile', label: navigation.labels.profile, icon: User, show: true },
+  const builtinNavItems = [
+    { to: '/dashboard', label: navigation.labels.dashboard, icon: LayoutDashboard, show: canAccessPage('dashboard') },
+    { to: '/daily-learning', label: navigation.labels.dailyLearning, icon: Sparkles, show: canAccessPage('dailyLearning') },
+    { to: '/explore', label: navigation.labels.explore, icon: Compass, show: canAccessPage('explore') },
+    { to: '/courses', label: navigation.labels.courses, icon: BookOpen, show: canAccessPage('courses') },
+    { to: '/learning-paths', label: navigation.labels.learningPaths, icon: Route, show: canAccessPage('learningPaths') },
+    { to: '/knowledge-graph', label: navigation.labels.knowledgeGraph, icon: Network, show: canAccessPage('knowledgeGraph') },
+    { to: '/gallery', label: navigation.labels.gallery, icon: FolderKanban, show: canAccessPage('gallery') && can('lms:view_gallery') },
+    { to: '/my-learning', label: navigation.labels.myLearning, icon: GraduationCap, show: canAccessPage('myLearning') },
+    { to: '/bookmarks', label: navigation.labels.bookmarks, icon: Bookmark, show: canAccessPage('bookmarks') && can('lms:bookmark') },
+    { to: '/announcements', label: navigation.labels.announcements, icon: Bell, show: canAccessPage('announcements') },
+    { to: '/profile', label: navigation.labels.profile, icon: User, show: canAccessPage('profile') },
   ].filter((item) => item.show);
+
+  const customNavItems = customPages
+    .filter((p) => p.enabled && canAccessPage(`custom:${p.id}`))
+    .map((p) => ({
+      to: `/page/${p.slug}`,
+      label: p.label,
+      icon: FileText,
+      show: true,
+    }));
+
+  const navItems = [...builtinNavItems, ...customNavItems];
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,6 +143,7 @@ export function LearnerLayout() {
 
   return (
     <div className="relative flex min-h-screen bg-[#000000] text-[#F8F7FB]">
+      <GlobalCaptureGuard />
       <GlowingBackground />
 
       {/* Desktop Sidebar */}
@@ -179,18 +195,22 @@ export function LearnerLayout() {
             </form>
 
             <div className="hidden items-center gap-2 sm:flex">
-              <NavLink
-                to="/daily-learning"
-                className="rounded-xl border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-[#F1EEF8]/85 hover:border-[#1CB5FF]/50 hover:text-white transition-colors"
-              >
-                {navigation.todayFeedLabel}
-              </NavLink>
-              <NavLink
-                to="/knowledge-graph"
-                className="gz-cyan-cta rounded-xl px-3.5 py-1.5 text-xs"
-              >
-                {navigation.exploreGraphLabel}
-              </NavLink>
+              {canAccessPage('dailyLearning') && (
+                <NavLink
+                  to="/daily-learning"
+                  className="rounded-xl border border-white/15 bg-white/[0.05] px-3 py-1.5 text-xs font-semibold text-[#F1EEF8]/85 hover:border-[#1CB5FF]/50 hover:text-white transition-colors"
+                >
+                  {navigation.todayFeedLabel}
+                </NavLink>
+              )}
+              {canAccessPage('knowledgeGraph') && (
+                <NavLink
+                  to="/knowledge-graph"
+                  className="gz-cyan-cta rounded-xl px-3.5 py-1.5 text-xs"
+                >
+                  {navigation.exploreGraphLabel}
+                </NavLink>
+              )}
             </div>
           </div>
         </header>

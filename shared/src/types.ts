@@ -95,6 +95,7 @@ export interface UserProfile {
   bio?: string;
   department?: string;
   learningPreferences: LearningPreferences;
+  enrolledCourseIds?: string[];
   invitedBy?: string;
   invitationId?: string;
   approvedBy?: string;
@@ -107,6 +108,7 @@ export interface Invitation {
   id: string;
   email: string;
   role: UserRole;
+  enrolledCourseIds?: string[];
   status: 'pending' | 'accepted' | 'revoked' | 'expired';
   tokenHash?: string;
   invitedBy: string;
@@ -196,6 +198,7 @@ export interface Course {
   thumbnailMediaId?: string;
   modules: CourseModule[];
   nodeIds: string[];
+  allowedPages?: string[];
   instructorUid: string;
   instructorName?: string;
   status: PublicationStatus;
@@ -203,6 +206,21 @@ export interface Course {
   publishedAt?: string;
   estimatedMinutes: number;
   isFeatured: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CourseApplication {
+  id: string;
+  uid: string;
+  userEmail: string;
+  userDisplayName: string;
+  courseId: string;
+  courseTitle: string;
+  message?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewedBy?: string;
+  reviewedByName?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -303,6 +321,7 @@ export interface Announcement {
   title: string;
   body: string;
   audience: 'all' | 'learners' | 'staff';
+  courseIds?: string[];
   priority: 'normal' | 'important' | 'urgent';
   isFeatured: boolean;
   status: PublicationStatus;

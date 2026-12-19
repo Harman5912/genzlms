@@ -20,6 +20,7 @@ import {
 import { useSettings } from '../../contexts/SettingsContext';
 import { useToast } from '../../contexts/ToastContext';
 import { apiRequest } from '../../lib/api';
+import { CustomPageBlocksEditor } from '../../components/admin/CustomPageBlocksEditor';
 import { Button, Card, PageHeader } from '../../components/ui/Primitives';
 
 type EditorTab = 'links' | 'navigation' | 'footer' | 'auth' | 'pages';
@@ -459,27 +460,212 @@ export function SiteContentEditorPage() {
           </div>
 
           <div className="border-t border-white/10 pt-4">
-            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-[#A98BFF]">
-              Sidebar Navigation Labels
+            <h3 className="mb-1 text-xs font-bold uppercase tracking-wider text-[#A98BFF]">
+              Sidebar Pages (Show / Hide &amp; Rename)
             </h3>
+            <p className="mb-3 text-[11px] text-[#F1EEF8]/55">
+              Uncheck a page to remove it from the LMS sidebar and block access globally. Courses &amp; Profile stay enabled so learners can always apply for courses and manage their account.
+            </p>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {NAV_LABEL_FIELDS.map(({ key, label }) => (
-                <Field
-                  key={key}
-                  label={label}
-                  value={draft.navigation.labels[key]}
-                  onChange={(val) =>
+              {NAV_LABEL_FIELDS.map(({ key, label }) => {
+                const locked = key === 'courses' || key === 'profile';
+                const isEnabled = locked ? true : draft.navigation.enabledPages?.[key] !== false;
+                return (
+                  <div
+                    key={key}
+                    className={`rounded-xl border p-3 transition ${
+                      isEnabled
+                        ? 'border-white/10 bg-white/[0.03]'
+                        : 'border-rose-500/25 bg-rose-500/[0.06] opacity-75'
+                    }`}
+                  >
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-[#F1EEF8]/80">{label}</span>
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px]">
+                        <input
+                          type="checkbox"
+                          checked={isEnabled}
+                          disabled={locked}
+                          onChange={(e) =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              navigation: {
+                                ...prev.navigation,
+                                enabledPages: {
+                                  ...prev.navigation.enabledPages,
+                                  [key]: e.target.checked,
+                                },
+                              },
+                            }))
+                          }
+                        />
+                        <span className={isEnabled ? 'text-emerald-300' : 'text-rose-300'}>
+                          {locked ? 'Required' : isEnabled ? 'Enabled' : 'Removed'}
+                        </span>
+                      </label>
+                    </div>
+                    <input
+                      type="text"
+                      value={draft.navigation.labels[key]}
+                      onChange={(e) =>
+                        setDraft((prev) => ({
+                          ...prev,
+                          navigation: {
+                            ...prev.navigation,
+                            labels: { ...prev.navigation.labels, [key]: e.target.value },
+                          },
+                        }))
+                      }
+                      className="gz-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="border-t border-white/10 pt-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#A98BFF]">
+                  Custom Pages
+                </h3>
+                <p className="text-[11px] text-[#F1EEF8]/55">
+                  Create custom pages that appear in the sidebar and can be assigned to specific courses.
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  const id = `pg_${Date.now()}`;
+                  setDraft((prev) => ({
+                    ...prev,
+                    navigation: {
+                      ...prev.navigation,
+                      customPages: [
+                        ...(prev.navigation.customPages || []),
+                        {
+                          id,
+                          label: 'New Page',
+                          slug: `page-${(prev.navigation.customPages || []).length + 1}`,
+                          eyebrow: 'Resource',
+                          title: 'New Custom Page',
+                          description: '',
+                          body: '',
+                          enabled: true,
+                        },
+                      ],
+                    },
+                  }));
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Page
+              </Button>
+            </div>
+
+            {(draft.navigation.customPages || []).length === 0 ? (
+              <p className="text-xs text-[#F1EEF8]/50">No custom pages created yet.</p>
+            ) : (
+              <div className="space-y-4">
+                {(draft.navigation.customPages || []).map((cp, idx) => {
+                  const updateCustomPage = (patch: Partial<typeof cp>) => {
                     setDraft((prev) => ({
                       ...prev,
                       navigation: {
                         ...prev.navigation,
-                        labels: { ...prev.navigation.labels, [key]: val },
+                        customPages: (prev.navigation.customPages || []).map((item, i) =>
+                          i === idx ? { ...item, ...patch } : item
+                        ),
                       },
-                    }))
-                  }
-                />
-              ))}
-            </div>
+                    }));
+                  };
+                  return (
+                    <div
+                      key={cp.id}
+                      className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#F1EEF8]/85">
+                          <input
+                            type="checkbox"
+                            checked={cp.enabled}
+                            onChange={(e) => updateCustomPage({ enabled: e.target.checked })}
+                          />
+                          <span>{cp.enabled ? 'Enabled in Sidebar' : 'Hidden'}</span>
+                        </label>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-rose-300 hover:bg-rose-500/15"
+                          onClick={() =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              navigation: {
+                                ...prev.navigation,
+                                customPages: (prev.navigation.customPages || []).filter(
+                                  (_, i) => i !== idx
+                                ),
+                              },
+                            }))
+                          }
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> Remove Page
+                        </Button>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <Field
+                          label="Sidebar Label"
+                          value={cp.label}
+                          onChange={(val) => updateCustomPage({ label: val })}
+                          placeholder="e.g., Projects"
+                        />
+                        <Field
+                          label="URL Slug"
+                          value={cp.slug}
+                          onChange={(val) =>
+                            updateCustomPage({
+                              slug: val.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, ''),
+                            })
+                          }
+                          placeholder="e.g., projects"
+                          hint={`/page/${cp.slug || 'slug'}`}
+                        />
+                        <Field
+                          label="Eyebrow"
+                          value={cp.eyebrow}
+                          onChange={(val) => updateCustomPage({ eyebrow: val })}
+                          placeholder="e.g., Cohort Hub"
+                        />
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <Field
+                          label="Page Title"
+                          value={cp.title}
+                          onChange={(val) => updateCustomPage({ title: val })}
+                        />
+                        <Field
+                          label="Short Description"
+                          value={cp.description}
+                          onChange={(val) => updateCustomPage({ description: val })}
+                        />
+                      </div>
+                      <Field
+                        label="Intro / Fallback Body Text"
+                        multiline
+                        value={cp.body}
+                        onChange={(val) => updateCustomPage({ body: val })}
+                        placeholder="Optional summary shown if no blocks are added below..."
+                      />
+                      <CustomPageBlocksEditor
+                        blocks={cp.blocks || []}
+                        onChange={(blocks) => updateCustomPage({ blocks })}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </Card>
       )}

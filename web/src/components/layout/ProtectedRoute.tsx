@@ -1,8 +1,9 @@
 import React from 'react';
-import { Navigate } from 'react-router-dom';
-import { Permission } from '@genz-lms/shared';
+import { Link, Navigate } from 'react-router-dom';
+import { LearnerPageKey, Permission } from '@genz-lms/shared';
 import { ShieldAlert } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { usePageAccess } from '../../hooks/usePageAccess';
 import { AccountGatePage } from '../../pages/auth/AuthPages';
 import { GlowingBackground } from '../effects/GlowingBackground';
 import { BrandLogo } from '../brand/BrandLogo';
@@ -56,6 +57,48 @@ export function ProtectedRoute({
           <Button className="mt-5" onClick={() => window.history.back()}>
             Go back
           </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+}
+
+export function PageAccessGate({
+  pageKey,
+  children,
+}: {
+  pageKey: LearnerPageKey | string;
+  children: React.ReactNode;
+}) {
+  const { canAccessPage } = usePageAccess();
+
+  if (!canAccessPage(pageKey)) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center p-6">
+        <div className="gz-glow-card max-w-md rounded-2xl p-8 text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#7B42F6]/40 bg-[#7B42F6]/15 text-[#A98BFF]">
+            <ShieldAlert className="h-6 w-6" />
+          </div>
+          <h2 className="text-lg font-bold text-[#F8F7FB]">Page Not Available</h2>
+          <p className="mt-2 text-sm text-[#F1EEF8]/75">
+            This page is either disabled by the administrator or not included in your enrolled courses.
+          </p>
+          <div className="mt-5 flex items-center justify-center gap-3">
+            <Link
+              to="/courses"
+              className="gz-cyan-cta rounded-xl px-4 py-2 text-xs font-semibold"
+            >
+              Browse Courses
+            </Link>
+            <Link
+              to="/dashboard"
+              className="rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2 text-xs font-semibold text-white hover:bg-white/[0.12]"
+            >
+              Dashboard
+            </Link>
+          </div>
         </div>
       </div>
     );

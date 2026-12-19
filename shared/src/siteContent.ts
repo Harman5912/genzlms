@@ -20,25 +20,106 @@ export interface SiteLinksSettings {
   customLinks: CustomSiteLink[];
 }
 
+export type LearnerPageKey =
+  | 'dashboard'
+  | 'dailyLearning'
+  | 'explore'
+  | 'courses'
+  | 'learningPaths'
+  | 'knowledgeGraph'
+  | 'gallery'
+  | 'myLearning'
+  | 'bookmarks'
+  | 'announcements'
+  | 'profile';
+
+export const BUILTIN_LEARNER_PAGES: Array<{
+  key: LearnerPageKey;
+  path: string;
+  defaultLabel: string;
+  alwaysAccessible?: boolean;
+}> = [
+  { key: 'dashboard', path: '/dashboard', defaultLabel: 'Dashboard' },
+  { key: 'dailyLearning', path: '/daily-learning', defaultLabel: 'Daily Learning' },
+  { key: 'explore', path: '/explore', defaultLabel: 'Explore Topics' },
+  { key: 'courses', path: '/courses', defaultLabel: 'Courses', alwaysAccessible: true },
+  { key: 'learningPaths', path: '/learning-paths', defaultLabel: 'Learning Paths' },
+  { key: 'knowledgeGraph', path: '/knowledge-graph', defaultLabel: 'Knowledge Graph' },
+  { key: 'gallery', path: '/gallery', defaultLabel: 'Media Gallery' },
+  { key: 'myLearning', path: '/my-learning', defaultLabel: 'My Learning' },
+  { key: 'bookmarks', path: '/bookmarks', defaultLabel: 'Bookmarks' },
+  { key: 'announcements', path: '/announcements', defaultLabel: 'Announcements' },
+  { key: 'profile', path: '/profile', defaultLabel: 'Profile', alwaysAccessible: true },
+];
+
+export type CustomPageBlockType =
+  | 'text'
+  | 'video'
+  | 'pdf'
+  | 'image'
+  | 'graph'
+  | 'structure'
+  | 'links'
+  | 'callout'
+  | 'stats';
+
+export interface CustomPageStructureItem {
+  id: string;
+  title: string;
+  description: string;
+  linkTo?: string;
+}
+
+export interface CustomPageLinkItem {
+  id: string;
+  label: string;
+  url: string;
+  description?: string;
+}
+
+export interface CustomPageStatItem {
+  id: string;
+  label: string;
+  value: string;
+}
+
+export interface CustomPageBlock {
+  id: string;
+  type: CustomPageBlockType;
+  title?: string;
+  body?: string;
+  mediaId?: string;
+  url?: string;
+  caption?: string;
+  nodeIds?: string[];
+  categoryId?: string;
+  variant?: 'info' | 'warning' | 'success';
+  items?: CustomPageStructureItem[];
+  links?: CustomPageLinkItem[];
+  stats?: CustomPageStatItem[];
+}
+
+export interface CustomLearnerPage {
+  id: string;
+  label: string;
+  slug: string;
+  eyebrow: string;
+  title: string;
+  description: string;
+  body: string;
+  blocks?: CustomPageBlock[];
+  enabled: boolean;
+}
+
 export interface SiteNavigationSettings {
   sidebarTagline: string;
   searchPlaceholder: string;
   todayFeedLabel: string;
   exploreGraphLabel: string;
   adminPanelLabel: string;
-  labels: {
-    dashboard: string;
-    dailyLearning: string;
-    explore: string;
-    courses: string;
-    learningPaths: string;
-    knowledgeGraph: string;
-    gallery: string;
-    myLearning: string;
-    bookmarks: string;
-    announcements: string;
-    profile: string;
-  };
+  labels: Record<LearnerPageKey, string>;
+  enabledPages: Record<LearnerPageKey, boolean>;
+  customPages: CustomLearnerPage[];
 }
 
 export interface SiteFooterSettings {
@@ -149,6 +230,20 @@ export const DEFAULT_SITE_CONTENT: SiteContentSettings = {
       announcements: 'Announcements',
       profile: 'Profile',
     },
+    enabledPages: {
+      dashboard: true,
+      dailyLearning: true,
+      explore: true,
+      courses: true,
+      learningPaths: false,
+      knowledgeGraph: false,
+      gallery: false,
+      myLearning: true,
+      bookmarks: true,
+      announcements: true,
+      profile: true,
+    },
+    customPages: [],
   },
   footer: {
     description:
@@ -158,8 +253,8 @@ export const DEFAULT_SITE_CONTENT: SiteContentSettings = {
     ecosystemLinks: [
       { label: 'Daily Learning Feed', to: '/daily-learning' },
       { label: 'Structured Courses', to: '/courses' },
-      { label: 'Learning Paths', to: '/learning-paths' },
-      { label: 'Knowledge Graph', to: '/knowledge-graph' },
+      { label: 'Explore Topics', to: '/explore' },
+      { label: 'Announcements', to: '/announcements' },
     ],
     copyrightText: '© 2026 GenZSchool — Learn Beyond Degrees. All rights reserved.',
     bottomTagline: 'Made for the next generation of AI builders',
@@ -301,6 +396,16 @@ export function mergeSiteContent(partial?: DeepPartial<SiteContentSettings> | nu
         ...DEFAULT_SITE_CONTENT.navigation.labels,
         ...(partial.navigation?.labels || {}),
       },
+      enabledPages: {
+        ...DEFAULT_SITE_CONTENT.navigation.enabledPages,
+        ...(partial.navigation?.enabledPages || {}),
+      },
+      customPages: Array.isArray(partial.navigation?.customPages)
+        ? partial.navigation.customPages.filter(
+            (item): item is CustomLearnerPage =>
+              Boolean(item && typeof item.id === 'string' && typeof item.slug === 'string' && typeof item.label === 'string')
+          )
+        : DEFAULT_SITE_CONTENT.navigation.customPages,
     },
     footer: {
       ...DEFAULT_SITE_CONTENT.footer,
