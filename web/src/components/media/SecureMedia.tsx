@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   Download,
@@ -16,6 +16,10 @@ import { getSecureMediaUrl } from '../../lib/api';
 import { formatBytes } from '../../lib/format';
 import { ProtectedSurface } from '../security/ContentProtection';
 import { Button } from '../ui/Primitives';
+
+const PptxViewer = lazy(() =>
+  import('./PptxViewer').then((m) => ({ default: m.PptxViewer }))
+);
 
 export function MediaTypeIcon({
   type,
@@ -231,6 +235,7 @@ export function SecureDocumentViewer({
   useEffect(() => {
     if (
       media.mediaType === 'pdf' ||
+      media.mediaType === 'presentation' ||
       media.mediaType === 'image' ||
       media.mediaType === 'audio' ||
       media.mimeType === 'text/plain'
@@ -307,6 +312,20 @@ export function SecureDocumentViewer({
         </ProtectedSurface>
       )}
 
+      {!loading && previewUrl && media.mediaType === 'presentation' && (
+        <div className="p-3 sm:p-4">
+          <Suspense
+            fallback={
+              <div className="flex aspect-video w-full items-center justify-center rounded-2xl bg-[#080c1f] text-xs text-[#A98BFF]">
+                Loading presentation viewer...
+              </div>
+            }
+          >
+            <PptxViewer src={previewUrl} fileName={media.fileName} />
+          </Suspense>
+        </div>
+      )}
+
       {!loading && previewUrl && media.mediaType === 'image' && (
         <ProtectedSurface className="flex justify-center bg-black/70 p-4">
           <img
@@ -326,6 +345,7 @@ export function SecureDocumentViewer({
 
       {!loading &&
         media.mediaType !== 'pdf' &&
+        media.mediaType !== 'presentation' &&
         media.mediaType !== 'image' &&
         media.mediaType !== 'audio' && (
           <div className="p-6 text-center text-xs text-[#F1EEF8]/70">

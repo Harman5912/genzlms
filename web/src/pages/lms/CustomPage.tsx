@@ -114,7 +114,36 @@ function MediaSurface({
       </ProtectedSurface>
     );
   }
-  if (kind === 'pdf' || kind === 'ppt' || /\.pdf(\?|$)/i.test(url)) {
+  if (kind === 'ppt' || /\.(pptx?|ppsx?)(\?|$)/i.test(url) || /docs\.google\.com\/presentation/i.test(url)) {
+    // Google Slides URL -> native embed
+    if (/docs\.google\.com\/presentation/i.test(url)) {
+      const embedUrl = url.includes('/embed')
+        ? url
+        : url.replace(/\/(edit|view|preview).*$/i, '/embed?start=false&loop=false&delayms=5000');
+      return (
+        <ProtectedSurface className="overflow-hidden rounded-2xl">
+          <iframe
+            src={embedUrl}
+            title={title}
+            allowFullScreen
+            className={`${compact ? 'h-64' : 'h-[520px]'} w-full border-0 bg-[#080c1f]`}
+          />
+        </ProtectedSurface>
+      );
+    }
+    // Public external .ppt / .pptx URL -> Microsoft Office Online Viewer
+    const officeEmbed = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`;
+    return (
+      <ProtectedSurface className="overflow-hidden rounded-2xl">
+        <iframe
+          src={officeEmbed}
+          title={title}
+          className={`${compact ? 'h-64' : 'h-[520px]'} w-full border-0 bg-[#080c1f]`}
+        />
+      </ProtectedSurface>
+    );
+  }
+  if (kind === 'pdf' || /\.pdf(\?|$)/i.test(url)) {
     return (
       <ProtectedSurface className="overflow-hidden rounded-2xl">
         <iframe
